@@ -28,6 +28,11 @@ def montar(rel):
                  ("O aviso indica risco potencial de chuva forte, rajadas de vento e, "
                   "dependendo da área, possibilidade de granizo. "
                   "Isso não significa que a tempestade ocorrerá em todas as cidades."))
+        cidades = aviso.get("cidades") or []
+        if not cidades:
+            raise ValueError("Aviso sem localidades confirmadas")
+        exemplos = ", ".join(cidades[:4])
+        detalhe = f"Áreas sob aviso: {exemplos}" + (f", entre outros {len(cidades)-4} municípios." if len(cidades)>4 else ".") + " " + detalhe
         atrib="Fonte: aviso oficial do INMET."
     else:
         abertura=(f"Atenção, {rel['local']}! Dois modelos indicam {tipo} "
@@ -44,7 +49,7 @@ def montar(rel):
     oficial=""
     if oficiais and rel["modo"]!="aviso_oficial_inmet":
         a=oficiais[0]
-        oficial=f" O INMET também possui aviso de {a['evento'].lower()} válido para a área."
+        oficial=f" O INMET também possui aviso de {a['evento'].lower()} para " + ", ".join(a.get("cidades", [])[:4]) + ". "
     orientacao=("É uma previsão de risco, não certeza. Evite ficar debaixo de árvores "
                 "durante rajadas e acompanhe os canais da Defesa Civil.")
     encerrar=f"Compartilhe com quem mora em {rel['local']}."
@@ -55,6 +60,14 @@ def montar(rel):
              "\nINMET: https://avisos.inmet.gov.br/ "
              "\nDefesa Civil: 199 | Bombeiros: 193 "
              "\n"+rel["canal"]+" #AlertaDoTempo #Tempestade")
+    if oficiais:
+        a = aviso if rel["modo"] == "aviso_oficial_inmet" else oficiais[0]
+        lista = ", ".join(a.get("cidades") or [])
+        url = a.get("url") or "https://avisos.inmet.gov.br/"
+        bloco = "\n\nMunicípios sob aviso: " + lista + "\nLista oficial: " + url
+        if len(legenda + bloco) > 2200:
+            bloco = "\n\nConsulte a lista completa de municípios no aviso oficial: " + url
+        legenda += bloco
     return textos, legenda
 
 def rel_date(rel):
