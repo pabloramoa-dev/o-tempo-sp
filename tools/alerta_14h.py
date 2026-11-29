@@ -50,14 +50,15 @@ def ler_cap(content, agora):
         if inicio>agora+timedelta(hours=24): continue
         params={p.findtext("c:valueName","",NS):p.findtext("c:value","",NS)
                 for p in info.findall("c:parameter",NS)}
-        locais=set(normal(x) for x in re.findall(
+        # Preservar todos os municípios oficiais da UF, não apenas a amostra de previsão.
+        municipios_oficiais = next((valor for chave, valor in params.items()
+                                     if normal(chave) == "MUNICIPIOS"), "")
+        locais = re.findall(
             r"(?:^|,)\s*([^,]+?)\s+-\s+"+CONFIG["uf"]+r"\s+\(\d{7}\)",
-            params.get("Municipios","")))
+            municipios_oficiais)
         tipo=TIPOS.get(normal(v("event")))
         if not tipo: continue
-        municipios=[n for n,lat,lon in CONFIG["cidades"] if normal(n) in locais]
-        if CONFIG["uf"]=="DF" and normal(CONFIG["municipio"]) in locais:
-            municipios=[n for n,_,_ in CONFIG["cidades"]]
+        municipios = sorted({n.strip() for n in locais if n.strip()}, key=normal)
         if not municipios: continue
         url=v("web")
         if not url.startswith("https://avisos.inmet.gov.br/"): continue
@@ -77,8 +78,7 @@ def fontes(agora):
         ids=set()
         for a in j["hoje"]+j["futuro"]:
             area=a.get("municipios","")
-            if re.search(r"\s-\s"+CONFIG["uf"]+r"\s+\(\d{7}\)",area) and any(
-                normal(nome) in normal(area) for nome,_,_ in CONFIG["cidades"]):
+            if re.search(r"\s-\s"+CONFIG["uf"]+r"\s+\(\d{7}\)",area):
                 ids.add(str(a["id"]))
         avisos=[]
         for identifier in sorted(ids):
