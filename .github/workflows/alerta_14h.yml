@@ -19,7 +19,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: instagram-otemposp
+  group: alerta-preventivo-sp
   cancel-in-progress: false
 jobs:
   monitorar:
