@@ -84,9 +84,6 @@ def roteiro_dupla(brief):
         bat.append(dict(b))
         falante.append(lider if k % 2 == 0 else outro)
     falante[-1] = lider                    # o CTA fica com quem apresenta
-    ate = 'a tarde' if when == 'hoje' else 'amanhã'
-    bat.append(beat('cta', f'{saud}, e até {ate}!'))
-    falante.append(outro)
     return bat, falante, cidades, lider, outro
 
 
