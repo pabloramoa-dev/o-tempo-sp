@@ -26,8 +26,8 @@ def test_falas_alternadas_e_cta_de_quem_apresenta():
         assert set(falante) == {"bira", "bia"}
         assert falante[0] == lider                      # abre quem apresenta
         assert falante[1] == outro                      # responde quem acompanha
-        assert bat[-2]["tipo"] == "cta" and falante[-2] == lider
-        assert falante[-1] == outro                     # despedida
+        assert bat[-1]["tipo"] == "cta" and falante[-1] == lider
+        assert sum(b["tipo"] == "cta" for b in bat) == 1
         resumos = [f for b, f in zip(bat, falante) if b["tipo"] == "resumo"]
         assert len(set(resumos)) == 2                   # regiões divididas entre os dois
 
