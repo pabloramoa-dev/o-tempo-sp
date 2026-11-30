@@ -12,7 +12,9 @@ def main():
     import hyperframes.gerar_dupla as dupla
     beats=batidas(rel)
     # Bira e Bia alternam falas; o último encerramento fica com Bia.
-    falantes=["bira","bia","bira","bia"]
+    falantes=["bira" if i % 2 == 0 else "bia" for i in range(len(beats))]
+    if falantes:
+        falantes[-1] = "bira"
     nome=rel["eventos"][0]["local"]
     temps=rel["temperaturas_reais"].get(nome)
     cidades=[{"nome":nome,"min":temps["min"],"max":temps["max"],
