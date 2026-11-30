@@ -114,19 +114,22 @@ jobs:
         run: |
           dia=$(TZ=America/Sao_Paulo date +%F)
           ref="tags/alerta-diario-${dia}${ALERTA_EDICAO:+-$ALERTA_EDICAO}"
-          if gh api "repos/$GITHUB_REPOSITORY/git/ref/$ref" --silent 2>/dev/null; then
-            echo "Alerta diário já reservado: $dia" >> "$GITHUB_STEP_SUMMARY"
+          chave="${dia}${ALERTA_EDICAO:+-$ALERTA_EDICAO}"
+          estado=$(python -c 'import json,sys,pathlib; p=pathlib.Path("data/alertas_14h_publicados.json"); r=json.loads(p.read_text()).get(sys.argv[1],{}) if p.exists() else {}; print("completo" if r.get("REELS") and r.get("STORIES") else "parcial" if r.get("REELS_container") or r.get("STORIES_container") or r.get("REELS") or r.get("STORIES") else "ausente")' "$chave")
+          if [[ "$estado" == "completo" ]]; then
+            echo "Alerta já confirmado: $chave" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          if ! gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/$ref" -f "sha=$GITHUB_SHA" --silent; then
-            if gh api "repos/$GITHUB_REPOSITORY/git/ref/$ref" --silent; then
-              echo "Alerta diário já reservado: $dia" >> "$GITHUB_STEP_SUMMARY"
-              exit 0
+          if anterior=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/$ref" --jq .object.sha 2>/dev/null); then
+            if [[ "$dia" == "2026-11-30" && "$anterior" == "2612d6e49fd2fdb9bd3968cd8239398b8df340b9" && "$estado" == "ausente" ]]; then
+              # Execução 46512984080 abortou antes de chamar a Meta; assumir reserva uma única vez.
+              gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/$ref" -f "sha=$GITHUB_SHA" -F force=true --silent
+            elif [[ "$estado" != "parcial" ]]; then
+              echo "::error::Reserva anterior sem recibo: verificar Meta antes de repetir"
+              exit 1
             fi
-            exit 1
-          fi
-          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
-            test "$(TZ=America/Sao_Paulo date +%F)" = "2026-11-29" || exit 1
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/$ref" -f "sha=$GITHUB_SHA" --silent
           fi
           python -m tools.publicar_alerta_14h --video-url "${{ steps.release.outputs.url }}" || (sleep 30 && python -m tools.publicar_alerta_14h --video-url "${{ steps.release.outputs.url }}")
       - name: Persistir recibos de cada mídia
@@ -140,7 +143,7 @@ jobs:
           git commit -m 'Recibos do plantão 11h [skip ci]'
           git pull --rebase && git push
       - name: Apagar Release somente após Meta confirmar ambas as publicações
-        if: steps.publicar.outcome == 'success'
+        if: steps.publicar.outcome == 'success' && steps.release.outputs.tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release delete "${{ steps.release.outputs.tag }}" --cleanup-tag --yes
