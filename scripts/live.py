@@ -1,7 +1,7 @@
 import json
 import sys
 from pathlib import Path
-from scripts.met_forecast import collect, SOURCE
+from scripts.met_forecast import collect
 from src.otemposp.geo import sectors
 from scripts.produce import render_brief, pauta as pauta_de_producao
 from src.otemposp.temperatura import graus_inteiros
@@ -14,13 +14,14 @@ def pauta(brief):
 def run(when):
     snap=collect(int(when=="amanhã"))
     points=snap["points"]
+    source=snap["source"]
     cards=[dict(point=p["name"],sector=p["sector"],short=sectors()[p["sector"]]["short"], min_c=p["min_c"],
                 max_c=p["max_c"],rain_mm=p["rain_mm"],rain_pct=None) for p in points]
     hour=points[0]["start_hour"]
     caption=f"O TEMPO SP • {when} ({snap['forecast_date']})\nPrevisão das {hour:02d}h às 24h, horário de São Paulo.\n"
     for c in cards:
         caption+=f"\n{c['short']} — {c['point']}: {c['min_c']:.0f}° a {c['max_c']:.0f}° · {c['rain_mm']:g} mm"
-    caption+=f"\n\nFonte: {SOURCE}. Valores calculados a partir da previsão horária. #OTempoSP #SaoPaulo"
+    caption+=f"\n\nFonte: {source}. Valores calculados a partir da previsão horária. #OTempoSP #SaoPaulo"
     brief=dict(when=when,date=snap["forecast_date"],is_fixture=False,hora_inicio=hour,cards=cards,caption=caption,
                hottest=max(cards,key=lambda c:c["max_c"]),wettest=max(cards,key=lambda c:c["rain_mm"]))
     # Primeira linha local para busca e identificação, sem alterar dados da MET.
@@ -30,7 +31,7 @@ def run(when):
     batidas, _ = pauta_de_producao(brief)
     editorial = {
         "previsao": brief["date"], "turno": when,
-        "fonte": SOURCE, "local_abertura": principal["point"],
+        "fonte": source, "local_abertura": principal["point"],
         "gancho": batidas[0]["fala"], "cta": batidas[-1]["fala"],
         "maior_chuva": (batidas[-2]["fala"] if batidas[-2]["tipo"] == "gancho" else None),
         "cidades_visiveis": len(cards),
