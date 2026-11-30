@@ -180,20 +180,17 @@ def agrupar_cenas(batidas):
 
 
 def momento_da_capa(cenas, cortes, dur):
-    """Segundo do vídeo que vira a capa (miniatura da GRADE do perfil).
-
-    O frame 0 do HyperFrames é só o cenário (tudo entra animado depois), e a
-    grade ficou cheia de quadros sem temperatura. A capa passa a ser o QUADRO
-    das cinco regiões já montado (~2,2 s após o início da cena, sem passar do
-    corte seguinte). Sem quadro, usa a cena do número; sem ela, a abertura.
-    """
-    for tipo in ('quadro', 'numero', 'alerta'):
-        for j, c in enumerate(cenas):
-            if c['tipo'] != tipo:
-                continue
+    """Capa com a manchete factual, já legível desde o início."""
+    if cenas and cenas[0].get("tipo") in ("abertura", "numero", "alerta"):
+        ini = cenas[0]["ini"]
+        fim = cortes[0] if cortes else dur
+        if fim > ini + 0.2:
+            return round(ini + min(0.55, (fim - ini) * 0.45), 2)
+    for j, c in enumerate(cenas):
+        if c.get("tipo") == "quadro":
             fim = cortes[j] - 0.15 if j < len(cortes) else dur - 0.2
-            return round(max(c['ini'] + 0.6, min(c['ini'] + 2.2, fim)), 2)
-    return round(min(1.5, dur / 2), 2)
+            return round(max(c["ini"] + 0.6, min(c["ini"] + 2.2, fim)), 2)
+    return round(min(0.55, dur / 2), 2)
 
 
 def data_extenso(iso):
