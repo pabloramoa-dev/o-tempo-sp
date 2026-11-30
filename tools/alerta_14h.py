@@ -222,20 +222,17 @@ def aviso_oficial_prioritario(avisos, agora):
 def verificar(agora=None):
     agora=agora or datetime.now(TZ)
     oficial=fontes(agora)
-    try:
-        return _verificar_modelos(agora, oficial)
-    except (requests.RequestException, ValueError, RuntimeError, KeyError, TypeError) as exc:
-        aviso = aviso_oficial_prioritario(avisos_disponiveis(oficial), agora)
-        if not aviso or not oficial["completa"]:
-            raise
-        print("Modelos indisponíveis; CAP oficial vigente confirma risco:", type(exc).__name__)
+    avisos=[a for a in avisos_disponiveis(oficial) if a.get("tipo") in PRIORIDADE and a.get("cidades") and a.get("id") and a.get("inicio") and a.get("fim") and datetime.fromisoformat(a["fim"])>agora and datetime.fromisoformat(a["inicio"])<=agora+timedelta(hours=24)]
+    aviso=aviso_oficial_prioritario(avisos,agora)
+    if aviso:
+        avisos=[aviso]+[a for a in avisos if a is not aviso]
         return {"data":agora.date().isoformat(),"emitido_em":agora.isoformat(),
                 "local":CONFIG["label"],"canal":CONFIG["handle"],"uf":CONFIG["uf"],
-                "modelos":[],"url_modelos":FORECAST,"eventos":[{"tipo":aviso["tipo"],
-                "local":aviso["cidades"][0],"inicio":aviso["inicio"],"fim":aviso["fim"],
-                "aviso_id":aviso["id"]}],"modo":modo_aviso(aviso),"publicar":True,
-                "temperaturas_reais":{},"avisos_oficiais_correspondentes":[aviso],
-                "oficiais":oficial,"cidades_consultadas":0}
+                "modelos":[],"url_modelos":FORECAST,"eventos":[{"tipo":a["tipo"],
+                "local":a["cidades"][0],"inicio":a["inicio"],"fim":a["fim"],"aviso_id":a["id"]} for a in avisos],
+                "modo":modo_aviso(aviso),"publicar":True,"temperaturas_reais":{},
+                "avisos_oficiais_correspondentes":avisos,"oficiais":oficial,"cidades_consultadas":0}
+    return _verificar_modelos(agora,oficial)
 
 def _verificar_modelos(agora, oficial):
     respostas=[]
