@@ -120,6 +120,14 @@ def publicar():
             raise RuntimeError(f"{tipo}: publicado mas ainda sem confirmacao da Meta")
         recibo.data.update(published=True,
                            permalink=detalhes.get("permalink", ""))
+        if tipo == "REELS":
+            try:
+                b = json.loads(video.with_suffix(".json").read_text(encoding="utf-8"))[0]
+                recibo.data["retencao"] = {"versao": "gancho_factual_v2",
+                    "gancho": b.get("fala"), "tema": b.get("dados", {}).get("tema") or ("chuva" if "chuva" in b.get("fala", "").lower() else "nao_classificado"),
+                    "turno": "manha" if quando == "hoje" else "noite"}
+            except (OSError, ValueError, TypeError, KeyError, IndexError):
+                pass
         recibo.save()
         print(tipo, "publicado e confirmado na Meta", media_id,
               detalhes.get("permalink", ""))
