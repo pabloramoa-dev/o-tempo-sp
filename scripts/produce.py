@@ -175,7 +175,9 @@ def pauta(brief):
     chuva = maior_chuva(cards, when)
     # A primeira fala é um fato local verificável, e não uma apresentação genérica.
     # O destaque de chuva continua reservado à parte final do vídeo.
-    info = gancho_info(cards, brief.get("date"), when, ancora=hot, canal="sp")
+    cards_gancho = [dict(c, max_c=graus_inteiros(c["max_c"]), min_c=graus_inteiros(c["min_c"])) for c in cards]
+    ancora = next((c for c in cards_gancho if c["point"] == hot["point"]), None)
+    info = gancho_info(cards_gancho, brief.get("date"), when, ancora=ancora, canal="sp")
     beats = [beat("gancho", info["fala"], numero=info["numero"],
                   sub=info["sub"], local=info["local"], tema=info["tema"])]
     # Alerta de acumulado diário tem prioridade absoluta sobre temperatura.
