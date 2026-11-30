@@ -140,4 +140,28 @@ class Alertas14h(unittest.TestCase):
         self.assertIn("ALERTA<br>DO TEMPO<br>SÃO PAULO",html)
         self.assertNotIn("MÍN <strong>",html)
 
+    def test_defesa_civil_exclusiva(self):
+        from unittest.mock import patch
+        from tools.alerta_14h import ler_idap, verificar
+        agora=datetime(2026,11,29,19,tzinfo=TZ)
+        xml=f"""<feed xmlns:c="urn:oasis:names:tc:emergency:cap:1.2"><c:alert><c:identifier>1</c:identifier><c:sender>defesa-civil</c:sender><c:sent>{agora.isoformat()}</c:sent><c:status>Actual</c:status><c:msgType>Alert</c:msgType><c:scope>Public</c:scope><c:info><c:language>pt-BR</c:language><c:event>Alagamento</c:event><c:severity>Severe</c:severity><c:expires>{(agora+timedelta(hours=4)).isoformat()}</c:expires><c:area><c:areaDesc>Campinas - SP</c:areaDesc><c:geocode><c:valueName>IBGE</c:valueName><c:value>3509502</c:value></c:geocode></c:area></c:info></c:alert></feed>"""
+        dados=ler_idap(xml,agora,{"3509502":"Campinas"})
+        self.assertEqual(len(dados),1)
+        self.assertEqual(dados[0]["cidades"],["Campinas"])
+        self.assertEqual(ler_idap(xml.replace("Actual","Test"),agora,{"3509502":"Campinas"}),[])
+        self.assertEqual(ler_idap(xml,agora,{"3509502":"Outro município"})[0]["cidades"],["Outro município"])
+        self.assertEqual(ler_idap(xml,agora+timedelta(hours=5),{"3509502":"Campinas"}),[])
+        fonte={"fontes":{"inmet":{"status":"indisponivel","dados":[]},"defesa_civil":{"status":"ok","dados":dados}},"completa":True}
+        with patch("tools.alerta_14h.fontes",return_value=fonte), patch("tools.alerta_14h.fetch",side_effect=ValueError("sem modelos")):
+            rel=verificar(agora)
+        self.assertTrue(rel["publicar"])
+        self.assertEqual(rel["modo"],"aviso_oficial_defesa_civil")
+        validar(rel,agora)
+        from tools.alerta_14h_roteiro import montar
+        with patch("tools.alerta_14h_roteiro.validar"):
+            falas,legenda=montar(rel)
+        self.assertIn("Defesa Civil",falas[0])
+        self.assertIn("Campinas",falas[1])
+        self.assertIn("Fonte: Defesa Civil",legenda)
+
 if __name__=="__main__": unittest.main()

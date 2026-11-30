@@ -3,7 +3,7 @@ from datetime import datetime
 from pathlib import Path
 from tools.alerta_14h import validar, TZ
 
-ROTULOS = {"granizo":"possibilidade de granizo", "temporal":"risco de temporal",
+ROTULOS = {"tornado":"risco de tornado","alagamento":"risco de alagamento","inundacao":"risco de inundação","enxurrada":"risco de enxurrada","deslizamento":"risco de deslizamento","granizo":"possibilidade de granizo", "temporal":"risco de temporal",
            "chuva":"chuva intensa", "vento":"ventos fortes", "ciclone":"risco associado a ciclone"}
 
 def montar(rel):
@@ -16,7 +16,16 @@ def montar(rel):
     local=e["local"]
     tipo=ROTULOS[e["tipo"]]
     oficiais=rel.get("avisos_oficiais_correspondentes") or []
-    if rel["modo"]=="aviso_oficial_inmet":
+    if rel["modo"]=="aviso_oficial_defesa_civil":
+        aviso=next((a for a in oficiais if a["id"]==e.get("aviso_id")),None)
+        if not aviso or not aviso.get("cidades"): raise ValueError("Aviso Defesa Civil sem localidades")
+        nivel={"Moderate":"moderado","Severe":"severo","Extreme":"extremo","Minor":"menor"}.get(aviso.get("severidade"),"")
+        abertura=f"Atenção, {rel['local']}! A Defesa Civil emitiu aviso {nivel} de {aviso['evento'].lower()}, válido até {fim:%Hh%M} do dia {fim.day} do {fim.month}."
+        cidades=aviso["cidades"]
+        detalhe="Áreas sob aviso: "+", ".join(cidades[:6])+(f", entre outros {len(cidades)-6} municípios." if len(cidades)>6 else ".")
+        if aviso.get("descricao"): detalhe+=" "+aviso["descricao"][:450].rsplit(" ",1)[0]+ "." if len(aviso["descricao"])>450 else " "+aviso["descricao"]
+        atrib="Fonte: Defesa Civil, plataforma oficial IDAP."
+    elif rel["modo"]=="aviso_oficial_inmet":
         aviso=next((a for a in oficiais if a["id"]==e.get("aviso_id")),None)
         if aviso is None: raise ValueError("Aviso oficial não corresponde ao relatório")
         nivel={"Moderate":"amarelo", "Severe":"laranja", "Extreme":"vermelho"}.get(
@@ -47,11 +56,14 @@ def montar(rel):
             detalhe="ICON e GFS concordam com essa possibilidade, mas ela não é certeza de ocorrência."
         atrib="Fontes: ICON e GFS via Open-Meteo."
     oficial=""
-    if oficiais and rel["modo"]!="aviso_oficial_inmet":
+    if oficiais and not rel["modo"].startswith("aviso_oficial_"):
         a=oficiais[0]
         oficial=f" O INMET também possui aviso de {a['evento'].lower()} para " + ", ".join(a.get("cidades", [])[:4]) + ". "
     orientacao=("É uma previsão de risco, não certeza. Evite ficar debaixo de árvores "
                 "durante rajadas e acompanhe os canais da Defesa Civil.")
+    if rel["modo"]=="aviso_oficial_defesa_civil":
+        orientacao=aviso.get("instrucoes") or "Acompanhe a Defesa Civil local. Em emergência, ligue 199 ou 193."
+        if len(orientacao)>350: orientacao="Acompanhe as instruções completas da Defesa Civil no aviso oficial. Em emergência, ligue 199 ou 193."
     encerrar=f"Compartilhe com quem mora em {rel['local']}."
     textos=[abertura,detalhe+oficial,orientacao,encerrar]
     import os
@@ -63,7 +75,7 @@ def montar(rel):
              "\nDefesa Civil: 199 | Bombeiros: 193 "
              "\n"+rel["canal"]+" #AlertaDoTempo #Tempestade")
     if oficiais:
-        a = aviso if rel["modo"] == "aviso_oficial_inmet" else oficiais[0]
+        a = aviso if rel["modo"].startswith("aviso_oficial_") else oficiais[0]
         lista = ", ".join(a.get("cidades") or [])
         url = a.get("url") or "https://avisos.inmet.gov.br/"
         bloco = "\n\nMunicípios sob aviso: " + lista + "\nLista oficial: " + url
