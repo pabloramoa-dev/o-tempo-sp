@@ -22,7 +22,7 @@ def montar(rel):
         nivel={"Moderate":"amarelo", "Severe":"laranja", "Extreme":"vermelho"}.get(
             aviso.get("severidade"),"meteorológico")
         abertura=(f"Atenção, {rel['local']}! O INMET mantém alerta {nivel} de "
-                  f"{aviso['evento'].lower()} válido até {fim:%Hh%M} de {fim:%d/%m}.")
+                  f"{aviso['evento'].lower()} válido até {fim:%Hh%M} do dia {fim.day} do {fim.month}.")
         detalhe=(("O aviso oficial menciona um ciclone. Consulte a trajetória e as orientações do órgão emissor. "
                   "A intensidade dos efeitos varia conforme a região.") if e["tipo"]=="ciclone" else
                  ("O aviso indica risco potencial de chuva forte, rajadas de vento e, "
@@ -54,7 +54,9 @@ def montar(rel):
                 "durante rajadas e acompanhe os canais da Defesa Civil.")
     encerrar=f"Compartilhe com quem mora em {rel['local']}."
     textos=[abertura,detalhe+oficial,orientacao,encerrar]
-    cabecalho=f"PLANTÃO DO TEMPO — {rel['local'].upper()} | {rel['data']}"
+    import os
+    edicao = " — ATUALIZAÇÃO DA NOITE" if os.environ.get("ALERTA_EDICAO") == "noite" else ""
+    cabecalho=f"PLANTÃO DO TEMPO{edicao} — {rel['local'].upper()} | {rel['data']}"
     legenda=(cabecalho+"\n\n"+"\n\n".join(textos)+
              "\n\n"+atrib+" Consulta: "+rel["emitido_em"]+
              "\nINMET: https://avisos.inmet.gov.br/ "

@@ -458,7 +458,9 @@ FAB = {"abertura": cena_abertura, "numero": cena_numero, "quadro": cena_quadro,
 # ------------------------------------------------------------ overlay ---
 def ticker(p):
     itens = " &#9679; ".join(
-        f'{esc(c["nome"].upper())} <b>{round(c["min"])}°/{round(c["max"])}°</b>' for c in p["cidades"])
+        f'{esc(c["nome"].upper())} <b>{round(c["min"])}°/{round(c["max"])}°</b>' for c in p.get("cidades", []) if c.get("min") is not None and c.get("max") is not None)
+    if p.get("especial_alerta"):
+        itens = "ALERTA DO TEMPO &#9679; DEFESA CIVIL 199 &#9679; BOMBEIROS 193"
     itens += " &#9679; SIGA @OTEMPOSP"
     return (f'<div class="tk-faixa"><div class="tk-rot">SP</div><div class="tk-janela">'
             f'<div id="tk-trilho">{itens} &#9679; {itens}</div></div></div>')
@@ -496,8 +498,14 @@ def compor(p):
     ap = APRESENTADOR[p["personagem"]]
     y, m, d = p["data"].split("-")
     dia_capa = "HOJE" if p["personagem"] == "bira" else "AMANHÃ"
-    minima_capa = round(min(c["min"] for c in p["cidades"]))
-    maxima_capa = round(max(c["max"] for c in p["cidades"]))
+    alerta = bool(p.get("especial_alerta"))
+    temperaturas = [c for c in p.get("cidades", []) if c.get("min") is not None and c.get("max") is not None]
+    capa_titulo = "ALERTA<br>DO TEMPO<br>SÃO PAULO" if alerta else "PREVISÃO<br>DO TEMPO<br>SÃO PAULO"
+    capa_dados = '<span>RISCO DE TEMPO SEVERO</span>' if alerta else (
+        f'<span>MÍN <strong>{round(min(c["min"] for c in temperaturas))}°</strong></span>'
+        f'<span>MÁX <strong>{round(max(c["max"] for c in temperaturas))}°</strong></span>'
+        if temperaturas else '')
+    capa_estilo = ' style="background:linear-gradient(180deg,#8b101e,#b91c1c,#460b14)"' if alerta else ''
     data_curta = f'{p["data_ext"].split(",")[0][:3]} {d}/{m}'
     cenas_html = "".join(FAB[c["tipo"]](p, c, bat) for c in cenas)
     # O botão de seguir deve aparecer no CTA, mesmo quando uma cena
@@ -666,16 +674,16 @@ html, body {{ width: 1080px; height: 1920px; overflow: hidden; background: {NAVY
 <div id="root" data-composition-id="main" data-start="0" data-duration="{dur}" data-width="{W}" data-height="{H}">
 
  <div id="palco">{cenas_html}</div>
- <div id="cover-card" class="clip" data-start="0" data-duration="1.5" data-track-index="12">
+ <div id="cover-card"{capa_estilo} class="clip" data-start="0" data-duration="1.5" data-track-index="12">
   <div class="cover-kicker">O TEMPO SP</div>
-  <div class="cover-title">PREVISÃO<br>DO TEMPO<br>SÃO PAULO</div>
+  <div class="cover-title">{capa_titulo}</div>
   <div class="cover-day">{esc(dia_capa)} · {d}/{m}</div>
-  <div class="cover-temps"><span>MÍN <strong>{minima_capa}°</strong></span><span>MÁX <strong>{maxima_capa}°</strong></span></div>
+  <div class="cover-temps">{capa_dados}</div>
   <div class="cover-footer">CAPITAL · LITORAL · INTERIOR · @OTEMPOSP</div>
  </div>
 
  <div id="hud" class="clip" data-start="0" data-duration="{dur}" data-track-index="2">
-  <div class="hud-vivo"><span class="hud-ponto" id="hud-ponto"></span>{("PILOTO" if p["demo"] else "PREVISÃO")}</div>
+  <div class="hud-vivo"><span class="hud-ponto" id="hud-ponto"></span>{("PILOTO" if p["demo"] else ("ALERTA" if alerta else "PREVISÃO"))}</div>
   <div class="hud-nome">O TEMPO SP · {("SIMULAÇÃO" if p["demo"] else esc(data_curta))}</div>
   <div class="hud-rel">{esc(p["hora"])}</div>
  </div>

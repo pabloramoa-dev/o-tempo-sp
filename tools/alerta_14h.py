@@ -158,6 +158,22 @@ def aviso_oficial_prioritario(avisos, agora):
 def verificar(agora=None):
     agora=agora or datetime.now(TZ)
     oficial=fontes(agora)
+    try:
+        return _verificar_modelos(agora, oficial)
+    except (requests.RequestException, ValueError, RuntimeError, KeyError, TypeError) as exc:
+        aviso = aviso_oficial_prioritario(oficial["fontes"]["inmet"]["dados"], agora)
+        if not aviso or not oficial["completa"]:
+            raise
+        print("Modelos indisponíveis; CAP oficial vigente confirma risco:", type(exc).__name__)
+        return {"data":agora.date().isoformat(),"emitido_em":agora.isoformat(),
+                "local":CONFIG["label"],"canal":CONFIG["handle"],"uf":CONFIG["uf"],
+                "modelos":[],"url_modelos":FORECAST,"eventos":[{"tipo":aviso["tipo"],
+                "local":aviso["cidades"][0],"inicio":aviso["inicio"],"fim":aviso["fim"],
+                "aviso_id":aviso["id"]}],"modo":"aviso_oficial_inmet","publicar":True,
+                "temperaturas_reais":{},"avisos_oficiais_correspondentes":[aviso],
+                "oficiais":oficial,"cidades_consultadas":0}
+
+def _verificar_modelos(agora, oficial):
     respostas=[]
     for model in MODELOS:
         params={"latitude":",".join(str(c[1]) for c in CONFIG["cidades"]),

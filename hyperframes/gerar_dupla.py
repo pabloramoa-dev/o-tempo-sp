@@ -405,8 +405,8 @@ def preparar_dupla(brief, out):
         'especial_alerta': bool(brief.get('especial_alerta')),
         'dur': dur, 'personagem': lider, 'formato': formato, 'demo': bool(brief.get('is_fixture')),
         'data': data_iso, 'data_ext': HF.data_extenso(data_iso), 'data_previsao': data_iso,
-        'hora': '14:00' if brief.get('especial_eventos') else ('06:00' if lider == 'bira' else '18:00'),
-        'ceu': 'chuva' if ((brief['wettest'].get('rain_pct') or 0) >= 70
+        'hora': 'PLANTÃO' if brief.get('especial_alerta') else '14:00' if brief.get('especial_eventos') else ('06:00' if lider == 'bira' else '18:00'),
+        'ceu': 'chuva' if (brief.get('especial_alerta') or (brief['wettest'].get('rain_pct') or 0) >= 70
                          or (brief['wettest'].get('rain_mm') or 0) >= 10) else 'sol',
         'cidades': cidades,
         'batidas': [dict(b, ini=tempos[i][0], fim=tempos[i][1]) for i, b in enumerate(bat)],

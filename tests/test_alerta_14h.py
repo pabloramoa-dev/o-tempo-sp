@@ -112,4 +112,32 @@ class Alertas14h(unittest.TestCase):
                 self.assertNotIn("data-alvo", html)
                 self.assertNotIn("0!", html)
 
+    def test_aviso_oficial_sem_modelos(self):
+        from unittest.mock import patch
+        from tools.alerta_14h import verificar
+        agora = datetime(2026, 11, 29, 19, tzinfo=TZ)
+        aviso = {"id":"1","tipo":"temporal","evento":"Tempestade","cidades":["Cidade fora da amostra"],
+                 "inicio":(agora-timedelta(hours=1)).isoformat(),"fim":(agora+timedelta(hours=6)).isoformat()}
+        fonte={"fontes":{"inmet":{"dados":[aviso]}},"completa":True}
+        with patch("tools.alerta_14h.fontes", return_value=fonte), patch("tools.alerta_14h.fetch",side_effect=ValueError("sem modelos")):
+            rel=verificar(agora)
+        self.assertTrue(rel["publicar"])
+        self.assertEqual(rel["temperaturas_reais"],{})
+        validar(rel,agora)
+
+    def test_capa_alerta_sem_cidades(self):
+        from hyperframes.compor import compor
+        from unittest.mock import patch
+        pacote={"especial_alerta":True,"cidades":[],"dur":20,"batidas":[],"cenas":[],
+                "personagem":"bira","data":"2026-11-29","data_ext":"domingo, 29 de novembro",
+                "formato":"eventos_fim_de_semana","hora":"PLANTÃO","demo":False,"ceu":"chuva",
+                "cortes":[],"transicoes":[],"palavras":[],"boca":[],"capa_s":0,"tSiga":17,
+                "data_previsao":"2026-11-29","dicas_praticas":[]}
+        # Executa a composição real, com cena mínima de alerta.
+        pacote["batidas"]=[{"tipo":"alerta","fala":"Atenção","legenda":"Atenção","dados":{"titulo":"ALERTA","detalhe":"CHUVA"},"ini":0,"fim":20}]
+        pacote["cenas"]=[{"tipo":"alerta","id":"s0","batidas":[0],"ini":0}]
+        html=compor(pacote)
+        self.assertIn("ALERTA<br>DO TEMPO<br>SÃO PAULO",html)
+        self.assertNotIn("MÍN <strong>",html)
+
 if __name__=="__main__": unittest.main()
