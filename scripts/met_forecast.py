@@ -6,6 +6,7 @@ Nenhum dado é estimado ou completado artificialmente.
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 import time
+import os
 import requests
 from src.otemposp.geo import daily_locations
 
@@ -45,7 +46,7 @@ def daily(row, day, start_hour=None):
         start_hour = min(hours)
     return summarize(hours, start_hour)
 
-def collect(offset):
+def collect_met(offset):
     if offset not in (0, 1):
         raise ValueError("Somente os turnos de hoje e amanhã são permitidos")
     now = datetime.now(timezone.utc)
@@ -61,7 +62,7 @@ def collect(offset):
                 try:
                     response = session.get(
                         ENDPOINT,
-                        params={"lat": point["latitude"], "lon": point["longitude"]},
+                        params={"lat": round(float(point["latitude"]),4), "lon": round(float(point["longitude"]),4)},
                         timeout=45,
                     )
                     response.raise_for_status()
@@ -85,3 +86,29 @@ def collect(offset):
                 rotation_publication_day=publication_day.isoformat(), rotation_turn=turn,
                 fetched_at=now.isoformat(), source=SOURCE, source_url=ENDPOINT,
                 api_endpoint=ENDPOINT, points=points)
+
+
+def collect(offset):
+    """Reserva comercial explícita, somente com chave; nunca inventa horas ausentes."""
+    try:
+        return collect_met(offset)
+    except (RuntimeError, ValueError):
+        if offset != 1 or not os.environ.get("OPEN_METEO_API_KEY"):
+            raise
+        # O boletim de amanhã exige o dia completo em todos os pontos.
+        from src.otemposp.weather import collect as collect_weather
+        os.environ["OPEN_METEO_URL"] = "https://customer-api.open-meteo.com/v1/forecast"
+        try:
+            snap = collect_weather(day_offset=1, source="open_meteo")
+        except (requests.RequestException, ValueError, KeyError):
+            raise RuntimeError("Fonte alternativa Open-Meteo indisponível; publicação bloqueada") from None
+        now=datetime.now(LOCAL)
+        day=now.date()+timedelta(days=1)
+        if snap.get("forecast_date") != day.isoformat():
+            raise ValueError("Data incorreta na fonte alternativa")
+        for point in snap["points"]:
+            point["start_hour"]=0
+        snap.update(rotation_publication_day=now.date().isoformat(), rotation_turn="amanhã",
+                    source="Open-Meteo • https://open-meteo.com/ (API comercial)",
+                    api_endpoint="https://customer-api.open-meteo.com/v1/forecast")
+        return snap
