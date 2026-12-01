@@ -219,7 +219,8 @@ class Alertas14h(unittest.TestCase):
         self.assertTrue(all(n.strip() in cidades for b in exemplos for n in b["dados"]["detalhe"].split(",")))
         self.assertIn("outros 30 municípios",exemplos[-1]["fala"])
         self.assertLessEqual(len(legenda),2200)
-        self.assertIn("199",beats[-1]["fala"])
+        self.assertIn("um nove nove",beats[-1]["fala"])
+        self.assertIn("199",beats[-1]["dados"]["detalhe"])
         self.assertIn("Município 29",lista)
 
 if __name__=="__main__": unittest.main()
