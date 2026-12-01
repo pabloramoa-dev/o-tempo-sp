@@ -25,12 +25,28 @@ def normal(s):
                    if not unicodedata.combining(c)).upper().strip()
 
 def fetch(url, params=None):
-    r=requests.get(url,params=params,timeout=(10,35),
-                   headers={"User-Agent":"PrevisaoTempoBrasil/2.0 (avisos meteorologicos publicos)"})
-    r.raise_for_status()
-    if r.url.split("/")[2] != url.split("/")[2]:
-        raise RuntimeError("Redirecionamento para domínio inesperado")
-    return r
+    import time
+    from urllib.parse import urlparse
+    for tentativa in range(3):
+        try:
+            r = requests.get(url, params=params, timeout=(10, 25),
+                             headers={"User-Agent":"PrevisaoTempoBrasil/2.0 (avisos meteorologicos publicos)"})
+            r.raise_for_status()
+            if urlparse(r.url).hostname != urlparse(url).hostname:
+                raise RuntimeError("Redirecionamento para domínio inesperado")
+            return r
+        except requests.RequestException as exc:
+            resposta = getattr(exc, "response", None)
+            status = resposta.status_code if resposta is not None else None
+            transitorio = isinstance(exc, (requests.Timeout, requests.ConnectionError)) or status in (408, 429, 500, 502, 503, 504)
+            if not transitorio or tentativa == 2:
+                raise
+            espera = 2 ** (tentativa + 1)
+            if status == 429:
+                try: espera = max(espera, min(30, int(resposta.headers.get("Retry-After", "0"))))
+                except ValueError: pass
+            time.sleep(espera)
+
 
 def ler_cap(content, agora):
     root=ET.fromstring(content)
@@ -134,6 +150,48 @@ def avisos_disponiveis(oficial):
 def modo_aviso(a):
     return "aviso_oficial_defesa_civil" if a.get("fonte")=="Defesa Civil" else "aviso_oficial_inmet"
 
+PORTAL_SP = "https://www.spsemprealerta.sp.gov.br/defesa-civil-alerta/"
+
+def ler_boletim_estadual_sp(conteudo, agora):
+    """Fallback estrito para boletim estadual com validade explícita e regiões publicadas.
+    Não atribui nível CAP nem converte regiões em lista de municípios.
+    """
+    from html.parser import HTMLParser
+    import hashlib
+    class Texto(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.partes=[]
+        def handle_data(self, dados):
+            self.partes.append(dados)
+    p=Texto()
+    p.feed(conteudo.decode("utf-8",errors="replace") if isinstance(conteudo,bytes) else conteudo)
+    t=normal(" ".join(" ".join(p.partes).split()))
+    # Reconhecer somente este formato editorial; conteúdo novo desconhecido exige revisão.
+    marcadores=("DEFESA CIVIL DO ESTADO DE SAO PAULO RENOVA O ALERTA",
+                "RISCO DE CHUVAS PERSISTENTES", "SOLO ESTA SATURADO",
+                "MARILIA, BAURU, ARARAQUARA, CAMPINAS, VALE DO PARAIBA, LITORAL NORTE E SERRA DA MANTIQUEIRA",
+                "ALAGAMENTOS", "DESLIZAMENTOS")
+    if not all(m in t for m in marcadores):
+        return []
+    janelas=re.findall(r"\bDE\s+(\d{2}/\d{2}/\d{4})\s+ATE\s+(\d{2}/\d{2}/\d{4})",t)
+    if len(set(janelas)) != 1:
+        raise ValueError("Validade estadual ambígua ou ausente")
+    ini,fim=janelas[0]
+    inicio=datetime.strptime(ini,"%d/%m/%Y").replace(tzinfo=TZ)
+    termino=datetime.strptime(fim,"%d/%m/%Y").replace(tzinfo=TZ)+timedelta(days=1,microseconds=-1)
+    if not inicio<=agora<termino or termino-inicio>timedelta(days=7):
+        return []
+    regioes=["Marília","Bauru","Araraquara","Campinas","Vale do Paraíba","Litoral Norte","Serra da Mantiqueira"]
+    chave=hashlib.sha256((ini+fim+"|".join(regioes)).encode()).hexdigest()[:20]
+    return [{"id":"portal-sp:"+chave,"fonte":"Defesa Civil","url":PORTAL_SP,
+             "tipo":"chuva","evento":"Chuvas persistentes","severidade":None,
+             "cidades":regioes,"abrangencia":"regional_estadual",
+             "inicio":inicio.isoformat(),"fim":termino.isoformat(),"emitido_em":inicio.isoformat(),
+             "descricao":"Comunicado estadual: chuva persistente, com risco de alagamentos e deslizamentos em áreas de solo saturado.",
+             "instrucoes":"Não atravesse áreas alagadas; afaste-se de encostas instáveis. Defesa Civil 199 e Bombeiros 193."}]
+
+
 def fontes(agora):
     out={}
     try:
@@ -162,6 +220,12 @@ def fontes(agora):
         out["defesa_civil"]={"status":"ok","url":IDAP,"dados":dados}
     except Exception as exc:
         out["defesa_civil"]={"status":"indisponivel","url":IDAP,"erro":str(exc)[:200],"dados":[]}
+    if not any(f.get("dados") for f in out.values()):
+        try:
+            dados=ler_boletim_estadual_sp(fetch(PORTAL_SP).content,agora)
+            out["defesa_civil_estadual"]={"status":"ok","url":PORTAL_SP,"dados":dados}
+        except Exception as exc:
+            out["defesa_civil_estadual"]={"status":"indisponivel","url":PORTAL_SP,"erro":type(exc).__name__,"dados":[]}
     return {"fontes":out,"completa":any(f["status"]=="ok" for f in out.values()),
             "observacao":"CAP oficial vigente do INMET ou da Defesa Civil valida o risco independentemente."}
 
@@ -232,20 +296,40 @@ def verificar(agora=None):
                 "local":a["cidades"][0],"inicio":a["inicio"],"fim":a["fim"],"aviso_id":a["id"]} for a in avisos],
                 "modo":modo_aviso(aviso),"publicar":True,"temperaturas_reais":{},
                 "avisos_oficiais_correspondentes":avisos,"oficiais":oficial,"cidades_consultadas":0}
-    return _verificar_modelos(agora,oficial)
+    try:
+        return _verificar_modelos(agora,oficial)
+    except (requests.RequestException, ValueError, RuntimeError, KeyError) as exc:
+        # A indisponibilidade de modelo não é ausência de risco; preserve o diagnóstico
+        # das fontes oficiais e não invente dados nem publique um falso alerta.
+        print("::warning::Consulta numérica inconclusiva: " + type(exc).__name__)
+        return {"data":agora.date().isoformat(),"emitido_em":agora.isoformat(),
+                "local":CONFIG["label"],"canal":CONFIG["handle"],"uf":CONFIG["uf"],
+                "modelos":[],"url_modelos":FORECAST,"eventos":[],
+                "modo":"consulta_inconclusiva","publicar":False,"temperaturas_reais":{},
+                "avisos_oficiais_correspondentes":[],"oficiais":oficial,
+                "cidades_consultadas":0,"erro_modelos":type(exc).__name__}
+
 
 def _verificar_modelos(agora, oficial):
-    respostas=[]
-    for model in MODELOS:
-        params={"latitude":",".join(str(c[1]) for c in CONFIG["cidades"]),
-                "longitude":",".join(str(c[2]) for c in CONFIG["cidades"]),
+    def consultar_lote(model, cidades):
+        params={"latitude":",".join(str(v[1]) for v in cidades),
+                "longitude":",".join(str(v[2]) for v in cidades),
                 "hourly":",".join(HOURLY),"models":model,
                 "timezone":"America/Sao_Paulo","forecast_days":3,
                 "wind_speed_unit":"kmh","precipitation_unit":"mm"}
         j=fetch(FORECAST,params).json()
-        if not isinstance(j,list) or len(j)!=len(CONFIG["cidades"]):
+        if isinstance(j,dict) and len(cidades)==1: j=[j]
+        if not isinstance(j,list) or len(j)!=len(cidades):
             raise ValueError("Cobertura regional incompleta em "+model)
-        respostas.append(j)
+        return j
+    respostas=[]
+    cidades=CONFIG["cidades"]
+    for model in MODELOS:
+        # Lotes pequenos reduzem carga e evitam rejeição de consultas longas.
+        dados=[]
+        for i in range(0,len(cidades),8):
+            dados.extend(consultar_lote(model,cidades[i:i+8]))
+        respostas.append(dados)
     eventos=[]
     base_temperaturas={}
     for i,(nome,lat,lon) in enumerate(CONFIG["cidades"]):
