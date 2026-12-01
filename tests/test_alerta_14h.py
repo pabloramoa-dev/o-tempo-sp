@@ -223,4 +223,37 @@ class Alertas14h(unittest.TestCase):
         self.assertIn("199",beats[-1]["dados"]["detalhe"])
         self.assertIn("Município 29",lista)
 
+    def test_story_recupera_container_sem_duplicar_reel(self):
+        from tools.publicar_alerta_14h import publicar_midias
+        from unittest.mock import Mock
+        rec={"REELS":"reel", "STORIES_container":"antigo"}
+        get=Mock(side_effect=[{"status_code":"ERROR"},{"status_code":"FINISHED"}])
+        post=Mock(return_value={"id":"novo_story"})
+        criar=Mock(return_value="novo")
+        publicar_midias(rec,lambda:None,get,post,criar,"conta",espera=lambda _:None,story_urls=["story"])
+        self.assertEqual(rec["REELS"],"reel")
+        self.assertEqual(rec["STORIES"],"novo_story")
+        criar.assert_called_once_with("STORIES","story","STORIES")
+        post.assert_called_once_with("conta/media_publish",{"creation_id":"novo"})
+        self.assertEqual(rec["STORIES_rejeitados"][0]["id"],"antigo")
+
+    def test_story_fatal_com_publicacao_confirmada_nao_repete(self):
+        from tools.publicar_alerta_14h import publicar_midias
+        from unittest.mock import Mock
+        rec={"REELS":"reel","STORIES_container":"story"}
+        get=Mock(side_effect=[{"status_code":"FINISHED"},{"status_code":"PUBLISHED"}])
+        post=Mock(side_effect=RuntimeError("Meta: Fatal"))
+        criar=Mock()
+        publicar_midias(rec,lambda:None,get,post,criar,"conta",espera=lambda _:None)
+        self.assertTrue(rec["STORIES"])
+        criar.assert_not_called()
+        post.assert_called_once()
+
+    def test_plano_story_preserva_duracao(self):
+        from tools.preparar_story_alerta import plano
+        for dur in (30,61.5,120,179):
+            partes=plano(dur)
+            self.assertAlmostEqual(sum(p[1] for p in partes),dur)
+            self.assertTrue(all(p[1]/p[2]<=59.000001 and p[2]<=1.05 for p in partes))
+
 if __name__=="__main__": unittest.main()

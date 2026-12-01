@@ -10,11 +10,101 @@ from tools.alerta_14h import validar
 EXPECTED="otemposp"
 STATE=Path("data/alertas_14h_publicados.json")
 
+def publicar_midias(rec, salvar, get, post, criar, uid, espera=time.sleep, story_urls=None):
+    """Só descarta contêiner quando a Meta confirma ERROR/EXPIRED.
+    Receitas confirmadas são imutáveis; erros ambíguos não criam outra mídia.
+    """
+    def publicar(tipo, slot, url=None):
+        if rec.get(slot):
+            print(slot, "já registrado:", rec[slot])
+            return
+        key=slot+"_container"
+        for tentativa in range(3):
+            if not rec.get(key):
+                rec[key]=criar(tipo,url,slot)
+                salvar()
+            container=rec[key]
+            for _ in range(70):
+                code=get(container,"status_code").get("status_code")
+                if code=="PUBLISHED":
+                    rec[slot]={"container_publicado":container}
+                    salvar()
+                    return
+                if code in ("FINISHED","ERROR","EXPIRED"):
+                    break
+                espera(5)
+            else:
+                raise TimeoutError(slot+": vídeo não processado na Meta")
+            if code in ("ERROR","EXPIRED"):
+                print(slot, "contêiner rejeitado:", code, "tentativa", tentativa+1)
+                rec.setdefault(slot+"_rejeitados",[]).append({"id":container,"status":code})
+                rec.pop(key,None)
+                salvar()
+                if tentativa<2:
+                    espera(15*(tentativa+1))
+                    continue
+                raise RuntimeError(slot+": contêiner rejeitado após 3 tentativas")
+            try:
+                item=post(uid+"/media_publish",{"creation_id":container})
+            except (RuntimeError, requests.RequestException):
+                # Um erro no POST pode esconder uma publicação bem-sucedida.
+                status=get(container,"status_code").get("status_code")
+                if status=="PUBLISHED":
+                    rec[slot]={"container_publicado":container}
+                    salvar()
+                    return
+                if status in ("ERROR","EXPIRED"):
+                    rec.setdefault(slot+"_rejeitados",[]).append({"id":container,"status":status})
+                    rec.pop(key,None)
+                    salvar()
+                    if tentativa<2:
+                        espera(15*(tentativa+1))
+                        continue
+                raise
+            if not item.get("id"):
+                raise RuntimeError("Meta não confirmou publicação")
+            rec[slot]=str(item["id"])
+            salvar()
+            print(slot,"publicado com ID",rec[slot])
+            return
+    publicar("REELS","REELS")
+    if rec.get("STORIES"):
+        print("STORIES já registrado:",rec["STORIES"])
+        return
+    urls=story_urls or [None]
+    if len(urls)==1 and not rec.get("STORIES_partes_total"):
+        publicar("STORIES","STORIES",urls[0])
+        return
+    # Migração de uma tentativa antiga: nunca abandona um contêiner de
+    # estado ambíguo ou já publicado só para trocar o formato.
+    if rec.get("STORIES_container"):
+        antigo=rec["STORIES_container"]
+        status=get(antigo,"status_code").get("status_code")
+        if status=="PUBLISHED":
+            rec["STORIES"]={"container_publicado":antigo}
+            salvar()
+            return
+        if status not in ("ERROR","EXPIRED"):
+            publicar("STORIES","STORIES",urls[0])
+            return
+        rec.setdefault("STORIES_rejeitados",[]).append({"id":antigo,"status":status})
+        rec.pop("STORIES_container")
+        salvar()
+    total=rec.setdefault("STORIES_partes_total",len(urls))
+    if total!=len(urls):
+        raise RuntimeError("Quantidade de partes mudou; recuperar o vídeo original antes de continuar")
+    salvar()
+    for i,url in enumerate(urls,1):
+        publicar("STORIES",f"STORIES_parte_{i}",url)
+    rec["STORIES"]=[rec[f"STORIES_parte_{i}"] for i in range(1,total+1)]
+    salvar()
+
 def main():
     parser=argparse.ArgumentParser()
     m=parser.add_mutually_exclusive_group(required=True)
     m.add_argument("--video-url")
     m.add_argument("--video-file")
+    parser.add_argument("--story-url", action="append", default=[])
     parser.add_argument("--consulta",default="output/alertas/consulta.json")
     parser.add_argument("--legenda",default="output/alertas/LEGENDA.txt")
     args=parser.parse_args()
@@ -30,8 +120,8 @@ def main():
     host="graph.facebook.com" if token.startswith("EAA") else "graph.instagram.com"
     base=f"https://{host}/{version}"
     header={"Authorization":"Bearer "+token}
-    if args.video_url:
-        u=urlparse(args.video_url)
+    for media_url in ([args.video_url] if args.video_url else [])+args.story_url:
+        u=urlparse(media_url)
         if u.scheme!="https" or u.netloc!="github.com" or not u.path.startswith(
             "/"+os.environ["GITHUB_REPOSITORY"]+"/releases/download/"):
             raise ValueError("URL deve ser release temporário do próprio canal")
@@ -61,46 +151,25 @@ def main():
         tmp=STATE.with_suffix(".tmp")
         tmp.write_text(json.dumps(estado,ensure_ascii=False,indent=2))
         tmp.replace(STATE)
-    for tipo in ("REELS","STORIES"):
-        if rec.get(tipo):
-            print(tipo,"já registrado:",rec[tipo]);continue
-        key=tipo+"_container"
-        if not rec.get(key):
-            pedido={"media_type":tipo}
-            if tipo=="REELS": pedido.update(caption=caption,share_to_feed="true")
-            if args.video_url: pedido["video_url"]=args.video_url
-            else: pedido["upload_type"]="resumable"
-            container=str(post(uid+"/media",pedido)["id"])
-            if not container.isdecimal():raise ValueError("Container inválido")
-            rec[key]=container
+    def criar(tipo, url=None, slot=None):
+        pedido={"media_type":tipo}
+        if tipo=="REELS": pedido.update(caption=caption,share_to_feed="true")
+        if url or args.video_url: pedido["video_url"]=url or args.video_url
+        else: pedido["upload_type"]="resumable"
+        container=str(post(uid+"/media",pedido)["id"])
+        if not container.isdecimal(): raise ValueError("Container inválido")
+        if not (url or args.video_url):
+            rec[slot+"_container"]=container
             salvar()
-            if args.video_file:
-                with Path(args.video_file).open("rb") as arquivo:
-                    up=requests.post(f"https://rupload.facebook.com/ig-api-upload/{version}/{container}",
-                        headers={"Authorization":"OAuth "+token,"offset":"0",
-                                 "file_size":str(Path(args.video_file).stat().st_size)},
-                        data=arquivo,timeout=(10,180))
-                if obj(up).get("success") is not True:
-                    raise RuntimeError("Meta não confirmou upload resumível")
-        container=rec[key]
-        for _ in range(70):
-            code=get(container,"status_code").get("status_code")
-            if code=="FINISHED":break
-            if code=="PUBLISHED":
-                rec[tipo]={"container_publicado":container}
-                salvar()
-                print(tipo,"container já publicado",container)
-                break
-            if code in ("ERROR","EXPIRED"):
-                raise RuntimeError(tipo+": estado "+str(code))
-            time.sleep(5)
-        else: raise TimeoutError(tipo+": vídeo não processado na Meta")
-        if rec.get(tipo): continue
-        item=post(uid+"/media_publish",{"creation_id":container})
-        if not item.get("id"): raise RuntimeError("Meta não confirmou publicação")
-        rec[tipo]=str(item["id"])
-        salvar()
-        print(tipo,"publicado com ID",rec[tipo])
+            with Path(args.video_file).open("rb") as arquivo:
+                up=requests.post(f"https://rupload.facebook.com/ig-api-upload/{version}/{container}",
+                    headers={"Authorization":"OAuth "+token,"offset":"0",
+                             "file_size":str(Path(args.video_file).stat().st_size)},
+                    data=arquivo,timeout=(10,180))
+            if obj(up).get("success") is not True:
+                raise RuntimeError("Meta não confirmou upload resumível")
+        return container
+    publicar_midias(rec,salvar,get,post,criar,uid,story_urls=args.story_url)
     print("RECIBOS",json.dumps(rec,ensure_ascii=False))
 
 if __name__=="__main__": main()

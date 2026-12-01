@@ -19,6 +19,7 @@ on:
       - 'tools/alerta_14h_roteiro.py'
       - 'tools/render_alerta_14h.py'
       - 'tools/publicar_alerta_14h.py'
+      - 'tools/preparar_story_alerta.py'
       - 'tests/test_alerta_14h.py'
       - '.github/workflows/alerta_14h.yml'
 permissions:
@@ -95,6 +96,24 @@ jobs:
           assert len(v)==1 and a and (v[0]['width'],v[0]['height'])==(1080,1920),'MP4 sem vídeo/áudio vertical'
           assert 8<=float(j['format']['duration'])<=180,'Duração incorreta'
           PY
+      - name: Preparar vídeo compatível com Stories
+        if: steps.render.outcome == 'success'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$ALERTA_EDICAO" == "revisao" && "$(date +%F)" == "2026-12-01" ]] && [[ "${{ github.event_name }}" == "push" ]]; then
+            # Recuperação da edição já confirmada: usar o MP4 original se o
+            # relatório atual ainda autoriza alerta e o recibo do Reel existe.
+            if python -c 'import json; r=json.load(open("data/alertas_14h_publicados.json")).get("2026-12-01-revisao",{}); assert r.get("REELS") and not r.get("STORIES")'; then
+              mkdir -p output/alertas/original
+              GH_TOKEN="$GITHUB_TOKEN" gh release download alerta-14h-46684297200 --pattern ALERTA.mp4 --dir output/alertas/original
+              python -m tools.preparar_story_alerta output/alertas/original/ALERTA.mp4 output/alertas
+            else
+              python -m tools.preparar_story_alerta output/alertas/ALERTA.mp4 output/alertas
+            fi
+          else
+            python -m tools.preparar_story_alerta output/alertas/ALERTA.mp4 output/alertas
+          fi
       - name: Criar Release temporário para Meta
         id: release
         if: steps.render.outcome == 'success' && (steps.consulta.outputs.publicar == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publicar-alerta-oficial]'))))
@@ -102,7 +121,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="alerta-14h-$GITHUB_RUN_ID"
-          gh release create "$tag" output/alertas/ALERTA.mp4 --target "$GITHUB_SHA" --title "$tag" --notes "Plantão meteorológico"
+          gh release create "$tag" output/alertas/ALERTA.mp4 output/alertas/STORY-*.mp4 --target "$GITHUB_SHA" --title "$tag" --notes "Plantão meteorológico"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "url=https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/ALERTA.mp4" >> "$GITHUB_OUTPUT"
 
@@ -134,7 +153,11 @@ jobs:
           else
             gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/$ref" -f "sha=$GITHUB_SHA" --silent
           fi
-          python -m tools.publicar_alerta_14h --video-url "${{ steps.release.outputs.url }}" || (sleep 30 && python -m tools.publicar_alerta_14h --video-url "${{ steps.release.outputs.url }}")
+          args=(--video-url "${{ steps.release.outputs.url }}")
+          for arquivo in output/alertas/STORY-*.mp4; do
+            args+=(--story-url "https://github.com/$GITHUB_REPOSITORY/releases/download/${{ steps.release.outputs.tag }}/$(basename "$arquivo")")
+          done
+          python -m tools.publicar_alerta_14h "${args[@]}" || (sleep 30 && python -m tools.publicar_alerta_14h "${args[@]}")
       - name: Persistir recibos de cada mídia
         if: always() && steps.render.outcome == 'success' && (steps.consulta.outputs.publicar == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publicar-alerta-oficial]'))))
         run: |
