@@ -164,4 +164,44 @@ class Alertas14h(unittest.TestCase):
         self.assertIn("Campinas",falas[1])
         self.assertIn("Fonte: Defesa Civil",legenda)
 
+
+    def test_modelo_indisponivel_preserva_diagnostico_sem_publicar(self):
+        from unittest.mock import patch
+        import requests
+        from tools.alerta_14h import verificar
+        agora=datetime(2026,12,1,12,tzinfo=TZ)
+        fontes={"fontes":{"inmet":{"status":"ok","dados":[]},"defesa_civil":{"status":"ok","dados":[]}},"completa":True}
+        with patch("tools.alerta_14h.fontes",return_value=fontes), patch("tools.alerta_14h._verificar_modelos",side_effect=requests.ConnectionError("simulado")):
+            rel=verificar(agora)
+        self.assertFalse(rel["publicar"])
+        self.assertEqual(rel["modo"],"consulta_inconclusiva")
+        self.assertEqual(rel["oficiais"],fontes)
+        self.assertEqual(rel["eventos"],[])
+
+    def test_fetch_repite_http_503(self):
+        from unittest.mock import patch, Mock
+        import requests
+        from tools.alerta_14h import fetch
+        falha=Mock(status_code=503)
+        falha.raise_for_status.side_effect=requests.HTTPError("503",response=falha)
+        ok=Mock(url="https://api.open-meteo.com/v1/forecast")
+        with patch("tools.alerta_14h.requests.get",side_effect=[falha,ok]) as get, patch("time.sleep"):
+            self.assertIs(fetch(ok.url),ok)
+        self.assertEqual(get.call_count,2)
+
+    def test_boletim_estadual_valido_sem_inventar_gravidade(self):
+        from tools.alerta_14h import ler_boletim_estadual_sp
+        agora=datetime(2026,12,1,12,tzinfo=TZ)
+        texto=("<p>A Defesa Civil do Estado de São Paulo renova o alerta para o risco de chuvas persistentes.</p>"
+               "<p>Marília, Bauru, Araraquara, Campinas, Vale do Paraíba, Litoral Norte e Serra da Mantiqueira.</p>"
+               "<p>O solo está saturado, com risco de alagamentos e deslizamentos.</p>"
+               "<p>De 28/11/2026</p><p>Até 01/12/2026</p>")
+        a=ler_boletim_estadual_sp(texto,agora)
+        self.assertEqual(len(a),1)
+        self.assertEqual(a[0]["fonte"],"Defesa Civil")
+        self.assertEqual(a[0]["abrangencia"],"regional_estadual")
+        self.assertIsNone(a[0]["severidade"])
+        self.assertEqual(ler_boletim_estadual_sp(texto,agora+timedelta(days=1)),[])
+        self.assertEqual(ler_boletim_estadual_sp(texto.replace("renova o alerta","cancela o alerta"),agora),[])
+
 if __name__=="__main__": unittest.main()
