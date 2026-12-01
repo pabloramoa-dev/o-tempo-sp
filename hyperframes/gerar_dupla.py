@@ -121,10 +121,12 @@ def narrar_dupla(bat, falante, work):
     blocos, segs, t = [], [], 0.0
     for i, (b, quem) in enumerate(zip(bat, falante)):
         pr = PRESETS[quem]
-        s, sr = k.create(KK.normalizar_horario_para_voz(b['fala']), voice=KK.estilo(k, pr['voice']), speed=pr['speed'], lang='pt-br')
+        s, sr = k.create(KK.normalizar_horario_para_voz(b['fala']), voice=KK.estilo(k, pr['voice']), speed=pr['speed'] * (0.90 if b.get('plantao_alerta') else 1.0), lang='pt-br')
         s = KK.resample_44100(np.asarray(s, dtype=np.float32), sr)
         prox = falante[i + 1] if i + 1 < len(bat) else quem
         gap = GAP_TROCA if prox != quem else GAP_MESMO
+        if b.get("plantao_alerta"):
+            gap = max(gap, 0.65, 4.5 - len(s)/SR)
         n_gap = int(gap * SR)
         segs.append({'i': i, 'quem': quem, 'ini': round(t, 3), 'fim_fala': round(t + len(s) / SR, 3),
                      'fim': round(t + (len(s) + n_gap) / SR, 3), 'texto': b['fala']})

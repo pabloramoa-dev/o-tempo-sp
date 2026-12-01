@@ -204,4 +204,22 @@ class Alertas14h(unittest.TestCase):
         self.assertEqual(ler_boletim_estadual_sp(texto,agora+timedelta(days=1)),[])
         self.assertEqual(ler_boletim_estadual_sp(texto.replace("renova o alerta","cancela o alerta"),agora),[])
 
+    def test_alerta_amplo_identifica_cidades_sem_inventar(self):
+        from padrao_alertas import montar
+        agora=datetime(2026,12,1,12,tzinfo=TZ)
+        cidades=["Campinas","Santos","Bauru","Marília","Taubaté","São José dos Campos"]+["Município "+str(i) for i in range(30)]
+        aviso=dict(evento="Chuvas intensas",tipo="chuva",fonte="INMET",severidade="Severe",
+                   cidades=cidades+["Campinas"],inicio=agora.isoformat(),
+                   fim=(agora+timedelta(hours=4)).isoformat(),descricao="30 a 60 mm/h")
+        beats,legenda,lista=montar([aviso], "São Paulo", "@otemposp", agora, TZ)
+        self.assertIn("36 municípios",beats[0]["fala"])
+        exemplos=[b for b in beats if b["dados"]["titulo"]=="CIDADES SOB AVISO"]
+        self.assertTrue(exemplos)
+        self.assertTrue(any("Campinas" in b["fala"] for b in exemplos))
+        self.assertTrue(all(n.strip() in cidades for b in exemplos for n in b["dados"]["detalhe"].split(",")))
+        self.assertIn("outros 30 municípios",exemplos[-1]["fala"])
+        self.assertLessEqual(len(legenda),2200)
+        self.assertIn("199",beats[-1]["fala"])
+        self.assertIn("Município 29",lista)
+
 if __name__=="__main__": unittest.main()

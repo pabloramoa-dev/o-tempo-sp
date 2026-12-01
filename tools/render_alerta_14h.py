@@ -11,13 +11,17 @@ def main():
     legenda=texto_para_arquivo(rel,out.parent/"LEGENDA.txt")
     import hyperframes.gerar_dupla as dupla
     beats=batidas(rel)
-    # O painel oficial termina com orientações; o motor exige uma cena CTA.
-    # Preserva a fala de segurança, mas representa o encerramento como CTA.
+    # Preservar orientações como cena própria; acrescentar CTA separado.
     if not beats:
         raise ValueError('Roteiro de alerta vazio')
     if beats[-1]['tipo'] != 'cta':
-        beats[-1] = dict(beats[-1], tipo='cta', dados={'chamada':'COMPARTILHE','sub':rel['canal']})
+        fala = "Compartilhe com quem mora na região. Tem fotos ou vídeos? Envie pelo direct com sua cidade e bairro, sem se colocar em risco."
+        beats.append(dict(tipo='cta', quem='bira' if beats[-1].get('quem')=='bia' else 'bia',
+                          fala=fala, legenda=fala,
+                          dados={'chamada':'COMPARTILHE','sub':rel['canal']}))
     assert beats[-1]['tipo'] == 'cta', 'Alerta sem CTA final'
+    for b in beats:
+        b["plantao_alerta"] = True
     falantes=[b.get('quem') or ('bira' if i % 2 == 0 else 'bia') for i,b in enumerate(beats)]
     nome=rel["eventos"][0]["local"]
     temps=rel["temperaturas_reais"].get(nome)

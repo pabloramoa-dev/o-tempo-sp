@@ -94,14 +94,14 @@ def painel_oficial(rel):
     from padrao_alertas import montar as padrao
     validar(rel)
     avisos=rel.get("avisos_oficiais_correspondentes") or []
-    if avisos and all(a.get("abrangencia") == "regional_estadual" for a in avisos):
+    if avisos and len(avisos)==1 and avisos[0].get("abrangencia") == "regional_estadual":
         a = avisos[0]
         fim = datetime.fromisoformat(a["fim"]).astimezone(TZ)
         validade = f"Até dia {fim.day} do {fim.month}"
         regioes = ", ".join(a["cidades"])
         falas = [
             ("bia", "A Defesa Civil de São Paulo mantém aviso de chuva persistente em todo o estado. O solo encharcado aumenta o risco de alagamentos e deslizamentos.", "CHUVAS PERSISTENTES", "Todo o estado de São Paulo"),
-            ("bira", "Atenção especial às regiões de Marília, Bauru, Araraquara, Campinas, Vale do Paraíba, Litoral Norte e Serra da Mantiqueira.", "REGIÕES PRIORITÁRIAS", regioes),
+            ("bira", f"Atenção especial às regiões de {regioes}.", "REGIÕES PRIORITÁRIAS", regioes),
             ("bia", f"{validade}. Não atravesse áreas alagadas e afaste-se de encostas instáveis. Emergência: Defesa Civil um nove nove e Bombeiros um nove três. Compartilhe.", "ORIENTAÇÕES", "DEFESA CIVIL 199 · BOMBEIROS 193"),
         ]
         beats = [dict(tipo="alerta", quem=q, fala=f, legenda=f, dados=dict(titulo=t, detalhe=d, grau_alerta="OFICIAL", fonte_painel="Defesa Civil de SP", validade_painel=validade, estado_aviso="VIGENTE", tema="chuva", extras_painel=[])) for q,f,t,d in falas]
