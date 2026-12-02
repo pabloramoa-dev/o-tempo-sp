@@ -72,7 +72,7 @@ def publicar():
 
     dia = (datetime.now(ZoneInfo("America/Sao_Paulo")).date()
            + timedelta(days=int(quando == "amanhã")))
-    for tipo in (("REELS", "STORIES") if quando == "hoje" else ("REELS",)):
+    for tipo in ("REELS", "STORIES"):
         recibo = Receipt(f"{dia}-{quando}-{tipo}")
         if recibo.data.get("media_id"):
             media_id = str(recibo.data["media_id"])
@@ -85,6 +85,13 @@ def publicar():
                   detalhes.get("permalink", ""))
             continue
 
+        if tipo == "STORIES" and quando == "amanhã":
+            # Reserva antes da primeira chamada mutável; falha incerta não reenvia.
+            if recibo.data:
+                print("Story noturno já reservado; não repetir automaticamente.")
+                continue
+            recibo.data = {"status": "reserved"}
+            recibo.save()
         pedido = {"media_type": tipo, "video_url": url}
         if tipo == "REELS":
             pedido.update(caption=brief["caption"], share_to_feed="true")
