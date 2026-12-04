@@ -1,0 +1,56 @@
+name: Piloto mapas IBGE e modelos SP — sem publicar
+on:
+  push:
+    branches: [piloto-mapas-modelos-20261204]
+    paths:
+      - scripts/piloto_mapas_modelos.py
+      - .github/workflows/piloto-mapas-modelos.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  piloto:
+    if: github.ref == 'refs/heads/piloto-mapas-modelos-20261204'
+    runs-on: ubuntu-latest
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-hyperframes
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg espeak-ng
+      - run: pip install -r requirements-voice.txt pytest
+      - name: Validar pipeline e sintaxe do piloto
+        run: |
+          python -m compileall -q scripts/piloto_mapas_modelos.py
+          python -m pytest -q
+      - name: Renderizar boletim real com mapa e modelos
+        run: python -m scripts.piloto_mapas_modelos
+        env:
+          SP_FORMATO: dupla
+      - name: Verificar vídeo e relatório
+        run: |
+          test -s output/bia.mp4
+          test -s output/piloto_mapa.svg
+          ffprobe -v error -show_entries stream=width,height,codec_type -show_entries format=duration,size -of json output/bia.mp4
+          cat output/piloto_modelos.json
+      - name: Entregar prévia sem publicação
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: piloto-otemposp-mapas-modelos
+          path: |
+            output/bia.mp4
+            output/bia.json
+            output/bia.txt
+            output/bia.quality.json
+            output/bia.layout.json
+            output/piloto_mapa.svg
+            output/piloto_modelos.json
+            output/brief.json
+            output/snapshot.json
+          retention-days: 7
+          if-no-files-found: warn
