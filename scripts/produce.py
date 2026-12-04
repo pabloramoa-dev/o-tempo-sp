@@ -219,8 +219,8 @@ def pauta(brief):
                           local=f"{n} LOCAIS MONITORADOS"))
     # Depois da informação útil, apenas um convite de compartilhamento.
     destino = chuva["point"] if chuva else hot["point"]
-    chamada = engajamento_rotativo(brief.get("date"), when, destino, "sp")
-    beats.append(beat("cta", chamada, chamada="ACOMPANHE A PREVISÃO",
+    chamada = "Digite aqui o nome da sua cidade que eu te falo a previsão atualizada."
+    beats.append(beat("cta", chamada, chamada="COMENTE SUA CIDADE",
                       sub=f"@otemposp • {destino}"))
     return beats,cities
 

@@ -20,6 +20,10 @@ def main():
                           fala=fala, legenda=fala,
                           dados={'chamada':'COMPARTILHE','sub':rel['canal']}))
     assert beats[-1]['tipo'] == 'cta', 'Alerta sem CTA final'
+    fecho = beats[-1]
+    fecho["fala"] += " Digite aqui o nome da sua cidade que eu te falo a previsão atualizada."
+    fecho["legenda"] = fecho["fala"]
+    beats[-1]['dados']['chamada'] = 'COMENTE SUA CIDADE'
     for b in beats:
         b["plantao_alerta"] = True
     falantes=[b.get('quem') or ('bira' if i % 2 == 0 else 'bia') for i,b in enumerate(beats)]
