@@ -1,0 +1,64 @@
+name: Piloto mapa guiado por narração — O Tempo SP (sem publicar)
+# Piloto isolado: gera somente artifact (MP4 + JSONs + SVG). Nenhum passo fala com a Meta.
+on:
+  push:
+    branches: [piloto-mapa-guiado-20261204]
+    paths:
+      - scripts/piloto_mapa_guiado.py
+      - .github/workflows/piloto-mapa-guiado.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: piloto-mapa-guiado-sp
+  cancel-in-progress: false
+jobs:
+  piloto:
+    if: github.ref == 'refs/heads/piloto-mapa-guiado-20261204'
+    runs-on: ubuntu-latest
+    timeout-minutes: 105
+    env:
+      HYPERFRAMES_NO_TELEMETRY: "1"
+      DO_NOT_TRACK: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-hyperframes
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Dependências
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y ffmpeg espeak-ng
+          pip install -r requirements-voice.txt pytest "shapely>=2,<3"
+      - name: Validar sintaxe e pipeline
+        run: |
+          python -m compileall -q scripts/piloto_mapa_guiado.py
+          python -m pytest -q
+      - name: Renderizar piloto com dados reais de amanhã (modo teste)
+        run: python -m scripts.piloto_mapa_guiado
+        env:
+          SP_FORMATO: dupla
+      - name: Verificar vídeo e relatório
+        run: |
+          test -s output/piloto_mapa_guiado.mp4
+          test -s output/piloto_mapa_guiado.svg
+          ffprobe -v error -show_entries stream=width,height,codec_type -show_entries format=duration,size -of json output/piloto_mapa_guiado.mp4
+          cat output/piloto_mapa_guiado.json
+      - name: Entregar artifact (sem publicação)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: piloto-otemposp-mapa-guiado
+          path: |
+            output/piloto_mapa_guiado.mp4
+            output/piloto_mapa_guiado.json
+            output/piloto_mapa_guiado.svg
+            output/bia.json
+            output/bia.txt
+            output/brief.json
+            output/snapshot.json
+            output/editorial.json
+          retention-days: 7
+          if-no-files-found: warn
