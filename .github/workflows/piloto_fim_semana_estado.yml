@@ -1,0 +1,36 @@
+name: Piloto fim de semana SP (sem publicação)
+on:
+  push:
+    branches: [piloto-fim-semana-sp-20261206]
+    paths:
+      - scripts/piloto_fim_semana_estado.py
+      - .github/workflows/piloto_fim_semana_estado.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: piloto-fim-semana-estado-sp
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Dependências do mapa e elenco original
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q ffmpeg espeak-ng fonts-dejavu-core libcairo2
+          pip install numpy scipy pillow requests kokoro-onnx soundfile cairosvg
+          python -m py_compile scripts/piloto_fim_semana_estado.py
+      - name: Renderizar previsão real com Bia e Bira
+        run: python -m scripts.piloto_fim_semana_estado
+      - uses: actions/upload-artifact@v4
+        with:
+          name: piloto-sp-fim-de-semana
+          path: output/weekend/
+          if-no-files-found: error
+          retention-days: 7
