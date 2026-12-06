@@ -1,0 +1,36 @@
+name: Piloto semanal estadual SP (sem publicação)
+on:
+  push:
+    branches: [piloto-semanal-estado-sp-20261206]
+    paths:
+      - scripts/piloto_mapa_semanal_estado.py
+      - .github/workflows/piloto_mapa_semanal_estado.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: piloto-semanal-estado-sp
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Dependências do mapa e elenco original
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q ffmpeg espeak-ng fonts-dejavu-core libcairo2
+          pip install numpy scipy pillow requests kokoro-onnx soundfile cairosvg
+          python -m py_compile scripts/piloto_mapa_semanal_estado.py
+      - name: Dados meteorológicos reais, IBGE, Bia e Bira
+        run: python -m scripts.piloto_mapa_semanal_estado
+      - uses: actions/upload-artifact@v4
+        with:
+          name: piloto-sp-semanal-estado
+          path: output/weekly/
+          if-no-files-found: error
+          retention-days: 7
