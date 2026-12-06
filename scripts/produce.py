@@ -195,6 +195,11 @@ def pauta(brief):
                 f"{when}: até {mm} milímetros em 24 horas, com risco de alagamentos.")
         beats[0] = beat("gancho", fala, numero=f"{mm} mm",
                         sub="GRANDE VOLUME DE CHUVA · 24H", local=pico["point"])
+    if not fortes:
+        frio = min(cities, key=lambda c: c["min"])
+        pico = max(cities, key=lambda c: c["max"])
+        beats[0]["fala"] = f"São Paulo {when}: temperaturas entre {frio['min']} e {pico['max']} graus nos pontos acompanhados."
+        beats[0]["legenda"] = beats[0]["fala"]
     for chave, titulo in REGIOES:
         locais = [c for c in cities if c["regiao"] == chave]
         if not locais:
@@ -219,7 +224,7 @@ def pauta(brief):
                           local=f"{n} LOCAIS MONITORADOS"))
     # Depois da informação útil, apenas um convite de compartilhamento.
     destino = chuva["point"] if chuva else hot["point"]
-    chamada = "Digite aqui o nome da sua cidade que eu te falo a previsão atualizada."
+    chamada = "Qual é a sua região? Comente para receber a previsão atualizada. Siga O Tempo SP e envie para quem mora em São Paulo."
     beats.append(beat("cta", chamada, chamada="COMENTE SUA CIDADE",
                       sub=f"@otemposp • {destino}"))
     return beats,cities
