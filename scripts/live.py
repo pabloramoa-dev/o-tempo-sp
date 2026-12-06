@@ -1,4 +1,5 @@
 import json
+import os
 import sys
 from pathlib import Path
 from scripts.met_forecast import collect
@@ -12,7 +13,13 @@ def pauta(brief):
 
 
 def run(when):
-    snap=collect(int(when=="amanhã"))
+    advanced=(os.environ.get("SP_FORMATO","dupla").strip().lower()!="solo"
+              and os.environ.get("SP_VISUAL","mapas").strip().lower()!="classico")
+    if advanced:
+        from scripts import mapa_avancado
+        snap=mapa_avancado.collect(int(when=="amanhã"))
+    else:
+        snap=collect(int(when=="amanhã"))
     points=snap["points"]
     source=snap["source"]
     cards=[dict(point=p["name"],sector=p["sector"],short=sectors()[p["sector"]]["short"], min_c=p["min_c"],
@@ -41,7 +48,19 @@ def run(when):
     out=Path("output");out.mkdir(exist_ok=True)
     for name,value in (("snapshot",snap),("brief",brief),("editorial",editorial)):
         (out/f"{name}.json").write_text(json.dumps(value,ensure_ascii=False))
-    render_brief(brief,out/("bira.mp4" if when=="hoje" else "bia.mp4"))
+    destination=out/("bira.mp4" if when=="hoje" else "bia.mp4")
+    if advanced:
+        mapa_avancado.render_standard(brief,snap,destination)
+        # The final narrated script is emitted by the actual duet renderer.
+        actual=json.loads(destination.with_suffix(".json").read_text(encoding="utf-8"))
+        editorial["gancho"]=actual[0]["fala"]
+        editorial["cta"]=actual[-1]["fala"]
+        chuva=next((b["fala"] for b in actual if b.get("dados",{}).get("title")=="MAIOR CHUVA PREVISTA"),None)
+        if chuva: editorial["maior_chuva"]=chuva
+        editorial["visual"]=json.loads((out/"recursos.json").read_text())["visual"]
+        (out/"editorial.json").write_text(json.dumps(editorial,ensure_ascii=False))
+    else:
+        render_brief(brief,destination)
 
 if __name__=="__main__":
     run(sys.argv[1])
