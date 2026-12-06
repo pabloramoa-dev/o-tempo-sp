@@ -1,0 +1,54 @@
+name: Piloto O Tempo SP - mapas e meteorologia avançados
+on:
+  push:
+    branches: [piloto/mapa-sp-avancado-2026-12-05]
+    paths: ['.github/workflows/piloto-mapa-avancado-sp.yml']
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      TZ: America/Sao_Paulo
+      SP_FORMATO: dupla
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: ./.github/actions/setup-hyperframes
+      - name: Instalar dependências do estúdio e geografia
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg espeak-ng
+          pip install -r requirements-voice.txt shapely pillow
+          python -m py_compile scripts/piloto_mapa_avancado.py
+      - name: Previsão atualizada e render original Bia e Bira
+        env:
+          OPEN_METEO_API_KEY: ${{ secrets.OPEN_METEO_API_KEY }}
+        run: python -m scripts.piloto_mapa_avancado
+      - name: Validar vídeo final e gerar capa
+        run: |
+          cd output/piloto_mapa
+          ffprobe -v error -show_streams -show_format -of json O_Tempo_SP_Mapas_Avancados.mp4 > qa.json
+          python - <<'PY'
+          import json
+          p=json.load(open("qa.json"))
+          v=next(s for s in p["streams"] if s["codec_type"]=="video")
+          assert (v["width"],v["height"])==(1080,1920)
+          assert any(s["codec_type"]=="audio" for s in p["streams"])
+          assert 10<=float(p["format"]["duration"])<=120
+          PY
+          ffmpeg -y -v error -ss 0.5 -i O_Tempo_SP_Mapas_Avancados.mp4 -frames:v 1 -q:v 2 CAPA.jpg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: piloto-mapas-avancados-sp
+          path: |
+            output/piloto_mapa/*.mp4
+            output/piloto_mapa/*.json
+            output/piloto_mapa/*.txt
+            output/piloto_mapa/CAPA.jpg
+            hyperframes/layout-check.json
+          if-no-files-found: warn
+          retention-days: 7
