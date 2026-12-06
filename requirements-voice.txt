@@ -1,3 +1,5 @@
 -r requirements.txt
 kokoro-onnx>=0.4.7,<0.5
 ffmpeg-normalize>=1.31,<2
+shapely>=2.0,<3
+Pillow>=10,<13
