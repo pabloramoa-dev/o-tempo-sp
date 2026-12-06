@@ -212,12 +212,16 @@ class Alertas14h(unittest.TestCase):
                    cidades=cidades+["Campinas"],inicio=agora.isoformat(),
                    fim=(agora+timedelta(hours=4)).isoformat(),descricao="30 a 60 mm/h")
         beats,legenda,lista=montar([aviso], "São Paulo", "@otemposp", agora, TZ)
-        self.assertIn("36 municípios",beats[0]["fala"])
-        exemplos=[b for b in beats if b["dados"]["titulo"]=="CIDADES SOB AVISO"]
+        exemplos=[b for b in beats if b["dados"]["titulo"]!="ORIENTAÇÕES"]
         self.assertTrue(exemplos)
-        self.assertTrue(any("Campinas" in b["fala"] for b in exemplos))
-        self.assertTrue(all(n.strip() in cidades for b in exemplos for n in b["dados"]["detalhe"].split(",")))
-        self.assertIn("outros 30 municípios",exemplos[-1]["fala"])
+        narrados=[n for b in exemplos for n in b["dados"]["detalhe"].replace(" e ",", ").split(", ")]
+        self.assertEqual(len(narrados),10)
+        self.assertEqual(len(set(narrados)),10)
+        self.assertTrue(set(narrados).issubset(cidades))
+        self.assertIn("Campinas",narrados)
+        self.assertIn("São José dos Campos",narrados)
+        self.assertIn("Santos",narrados)
+        self.assertNotIn("36 municípios"," ".join(b["fala"] for b in exemplos))
         self.assertLessEqual(len(legenda),2200)
         self.assertIn("um nove nove",beats[-1]["fala"])
         self.assertIn("199",beats[-1]["dados"]["detalhe"])
