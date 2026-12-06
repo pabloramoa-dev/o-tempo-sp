@@ -53,6 +53,14 @@ def montar(avisos,local,canal,agora,tz=None):
         grupos[(norm(a["evento"]),a.get("severidade"),futuro)].append(a)
     ordenados=sorted(grupos.items(),key=lambda x:(-ORDEM.get(x[0][1],0),x[0][2],x[0][0]))
     if not ordenados: raise ValueError("Nenhum aviso oficial vigente ou futuro elegível")
+    # Uma única gravidade por edição, com até dez localidades confirmadas.
+    maior=ORDEM.get(ordenados[0][0][1],0)
+    ordenados=[(k,aa) for k,aa in ordenados if ORDEM.get(k[1],0)==maior]
+    todos=nomes_unicos(n for _,aa in ordenados for a in aa for n in a.get("cidades",[]))
+    prioridade={norm(n):i for i,n in enumerate(["São Paulo","Guarulhos","Campinas","São Bernardo do Campo","São José dos Campos","Santo André","Osasco","Sorocaba","Ribeirão Preto","Santos","Jundiaí","Piracicaba","Bauru","São José do Rio Preto"])}
+    principais=sorted(todos,key=lambda n:(prioridade.get(norm(n),len(prioridade)),norm(n)))[:10]
+    narrados=set()
+    ordenados.sort(key=lambda x: (not any(norm(n) in {norm(c) for c in principais} for a in x[1] for n in a.get("cidades",[])), x[0][2], x[0][0]))
     fontes_grupos=[tuple(sorted({a["fonte"] for a in aa})) for _,aa in ordenados]
     fonte_comum=len(set(fontes_grupos))==1
     janelas=[]
@@ -75,14 +83,16 @@ def montar(avisos,local,canal,agora,tz=None):
         regioes=nomes_unicos(n for a in aa for n in a.get("cidades",[]) if a.get("abrangencia") == "regional_estadual")
         desconhecido=any(not a.get("cidades") for a in aa)
         rotulo=f"nível {grau}" if grau!="oficial" else "aviso oficial"
-        area=f"{len(nomes)} municípios" if len(nomes)>10 else ", ".join(nomes) if nomes else "localidades não informadas"
+        selecionados=[n for n in principais if n in nomes and n not in narrados]
+        narrados.update(selecionados)
+        area=", ".join(selecionados) if selecionados else "localidades não informadas"
         if regioes: area = (area + "; " if nomes else "") + "Regiões: " + ", ".join(regioes)
         if desconhecido and nomes: area+="; há aviso sem lista municipal"
         titulo=f"{evento} — {grau}"
         fonte_fala="" if fonte_comum else f" Fonte: {fonte}."
         complemento=fonte_fala+("" if comum else " "+janela+".")
-        prefixo=(f"Atenção, {local}! " if i==1 else "")+("Aviso futuro: " if futuro else "")+f"{evento.capitalize()}, {rotulo}"
-        lotes=[nomes[j:j+3] for j in range(0,len(nomes),3)] if 0<len(nomes)<=10 else [None]
+        prefixo=(f"Atenção, {local}! " if i==1 else "")+("Aviso futuro: " if futuro else "")+evento.capitalize()+(f", {rotulo}" if i==1 else "")
+        lotes=[selecionados[j:j+3] for j in range(0,len(selecionados),3)] if selecionados else ([None] if not todos and i==1 else [])
         for j,lote in enumerate(lotes):
             trecho=", ".join(lote[:-1])+" e "+lote[-1] if lote and len(lote)>1 else lote[0] if lote else area
             fala=(prefixo+": " if j==0 else "Em ")+trecho+"."
@@ -93,23 +103,10 @@ def montar(avisos,local,canal,agora,tz=None):
                        validade_painel=janela,extras_painel=extras(aa),tema=TEMAS.get(aa[0].get("tipo"),""),
                        estado_aviso="FUTURO" if futuro else "VIGENTE")
             beats.append(dict(tipo="alerta",fala=fala,legenda=fala,dados=dados,quem="bia" if i%2 else "bira"))
-        if len(nomes)>10:
-            exemplos = exemplos_sp(nomes)
-            for j in range(0,len(exemplos),3):
-                lote = exemplos[j:j+3]
-                trecho = ", ".join(lote)
-                fala = ("Entre os municípios sob esse aviso estão " if j==0 else "O aviso inclui ainda ") + trecho + "."
-                if j+3>=len(exemplos):
-                    fala += f" E outros {len(nomes)-len(exemplos)} municípios."
-                dados = dict(titulo="CIDADES SOB AVISO", detalhe=trecho,
-                    grau_alerta=grau.upper(), fonte_painel=fonte, validade_painel=janela,
-                    extras_painel=[], tema=TEMAS.get(aa[0].get("tipo"),""),
-                    estado_aviso="FUTURO" if futuro else "VIGENTE")
-                beats.append(dict(tipo="alerta",fala=fala,legenda=fala,dados=dados,quem="bira" if i%2 else "bia"))
         chave.append(f"{i}. {titulo} ({fonte}) · {janela}")
         listas.append(chave[-1]+": "+(", ".join(nomes) if nomes else "localidades não informadas" if not regioes else "abrangência regional") + ("; regiões: "+", ".join(regioes) if regioes else "")+(" [há aviso sem lista]" if desconhecido and nomes else ""))
         for n in nomes: por_cidade[n].append(str(i))
-    rod=f"\nDefesa Civil 199 | Bombeiros 193.\nCompartilhe. Envie fotos ou vídeos pelo direct com cidade e bairro, somente em segurança.\n{canal}"
+    rod=f"\nDefesa Civil 199 | Bombeiros 193.\nCompartilhe. Envie fotos ou vídeos pelo direct com cidade e bairro, somente em segurança.\n{canal}\nSua cidade está na lista? Comente. Siga {canal} e envie para alguém da região."
     cab=f"ALERTA — {local.upper()}\n"
     direta=cab+"\n\n".join(listas)+rod
     grupos_cidades=defaultdict(list)
@@ -140,7 +137,7 @@ def montar(avisos,local,canal,agora,tz=None):
     if any(x in riscos for x in ("inunda","alag","enxurr","enchent","chuva")): fala+="Não atravesse áreas alagadas. "
     if any(x in riscos for x in ("vendaval","vento","tempest","graniz","tornado")): fala+="Procure abrigo seguro. "
     if "desliz" in riscos or "massa" in riscos: fala+="Afaste-se de encostas instáveis. "
-    fala+="Emergência: Defesa Civil um nove nove, Bombeiros um nove três."
+    fala+="Emergência: Defesa Civil um nove nove, Bombeiros um nove três. Sua cidade está na lista? Comente, siga nosso perfil e compartilhe."
     beats.append(dict(tipo="alerta",fala=fala,legenda=fala,quem="bira" if beats[-1]["quem"]=="bia" else "bia",dados=dict(titulo="ORIENTAÇÕES",detalhe="DEFESA CIVIL 199 · BOMBEIROS 193",extras_painel=[])))
     return beats,legenda,"\n\n".join(listas)
 
