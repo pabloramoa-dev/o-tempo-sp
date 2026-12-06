@@ -119,7 +119,7 @@ def run():
             # Use the real target weekday if the isolated run crosses midnight.
             day=dt.date.fromisoformat(b["date"])
             nomes=["segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado","domingo"]
-            first["fala"]=first["legenda"]=first["fala"].replace("neste domingo","neste "+nomes[day.weekday()])
+            first["fala"]=first["legenda"]=first["fala"].replace("neste domingo","neste "+nomes[day.weekday()] if day.weekday()>=5 else "nesta "+nomes[day.weekday()])
         for beat in beats[1:-1]:
             d=beat["dados"]
             if beat["tipo"]=="resumo":
@@ -212,7 +212,7 @@ def map_scene(C,p,cena,bat,features):
     def temp_color(v): return "#5fbcff" if v<20 else "#8ee5cb" if v<26 else "#fdd86b" if v<32 else "#ff9566"
     def rain_color(v): return "#91a1af" if v<1 else "#79daf5" if v<10 else "#428eff" if v<30 else "#b395f9" if v<50 else "#f476bc"
     def color(c): return rain_color(c["chuva_mm"]) if d.get("metric") in ("rain","hourly") else temp_color(c["max"])
-    markers=[]; arrows=[]
+    markers=[]; arrows=[]; weather=[]
     for c in cs:
         x,y=xy(c["lon"],c["lat"])
         if not(20<x<880 and 20<y<H-20): continue
@@ -221,6 +221,12 @@ def map_scene(C,p,cena,bat,features):
             k=focus.index(c)+1
             markers.append(f'<circle class="wm-halo" cx="{x:.1f}" cy="{y:.1f}" r="23" fill="{col}" opacity=".35"/><circle cx="{x:.1f}" cy="{y:.1f}" r="15" fill="{col}" stroke="#fff" stroke-width="2"/><text x="{x:.1f}" y="{y+5:.1f}" text-anchor="middle" fill="#071524" font-size="16" font-weight="bold">{k}</text>')
             h=next((h for h in c["hourly"] if h["hour"]==12),None)
+            if h and h.get("cloud") is not None:
+                # Small cloud/sun glyphs reflect the actual model cloud fraction at noon.
+                if h["cloud"]>=60:
+                    weather.append(f'<g transform="translate({x+22:.1f},{y-26:.1f})" fill="#d3e8f5" opacity=".92"><circle cx="-6" cy="0" r="6"/><circle cx="2" cy="-4" r="8"/><circle cx="9" cy="1" r="5"/><rect x="-10" y="0" width="24" height="6" rx="3"/></g>')
+                elif h["cloud"]<=25:
+                    weather.append(f'<circle cx="{x+22:.1f}" cy="{y-26:.1f}" r="7" fill="#ffdc76" stroke="#fff4c6" stroke-width="1.5"/>')
             if h and h["wind"] is not None and h["direction"] is not None:
                 rad=math.radians(h["direction"]+180); dx=math.sin(rad)*11; dy=-math.cos(rad)*11
                 arrows.append(f'<g class="wm-wind" data-dx="{dx:.1f}" data-dy="{dy:.1f}"><path d="M{x-2*dx:.1f} {y-2*dy:.1f} L{x-dx:.1f} {y-dy:.1f}" stroke="#ecf8ff" stroke-width="3" stroke-linecap="round"/></g>')
@@ -229,7 +235,7 @@ def map_scene(C,p,cena,bat,features):
     rain=''.join(f'<path d="M{(j*73)%900} {(j*41)%H} l-8 20" stroke="#b7dcff" stroke-width="1.6" opacity=".20"/>' for j in range(44)) if wet else ""
     # Use local representative points and hourly wind vectors, never paint an
     # unobserved gridded field or claim the particles are radar.
-    map_svg=f'<svg class="wm-map" viewBox="0 0 {W} {H}" style="width:100%;height:345px;flex-shrink:0"><rect width="{W}" height="{H}" rx="16" fill="#102b42"/><g class="wm-geography">{"".join(paths)}{"".join(markers)}{"".join(arrows)}</g><g class="wm-rain">{rain}</g><text x="18" y="29" fill="#d8ebf9" font-size="20">{"CAPITAL" if cap else "LITORAL" if any(c["sector_id"].startswith("litoral") for c in focus) else "VALE / SERRA"}</text><path d="M865 50 l0 -25 l-6 11 m6 -11 l6 11" stroke="#dbeeff" fill="none" stroke-width="2"/><text x="860" y="17" fill="#dbeeff" font-size="16">N</text></svg>'
+    map_svg=f'<svg class="wm-map" viewBox="0 0 {W} {H}" style="width:100%;height:345px;flex-shrink:0"><rect width="{W}" height="{H}" rx="16" fill="#102b42"/><g class="wm-geography">{"".join(paths)}{"".join(markers)}{"".join(arrows)}{"".join(weather)}</g><g class="wm-rain">{rain}</g><text x="18" y="29" fill="#d8ebf9" font-size="20">{"CAPITAL" if cap else "LITORAL" if any(c["sector_id"].startswith("litoral") for c in focus) else "VALE / SERRA"}</text><path d="M865 50 l0 -25 l-6 11 m6 -11 l6 11" stroke="#dbeeff" fill="none" stroke-width="2"/><text x="860" y="17" fill="#dbeeff" font-size="16">N</text></svg>'
     rows=[]
     metric=d.get("metric","temp")
     for k,c in enumerate(focus[:3],1):
@@ -246,7 +252,7 @@ def map_scene(C,p,cena,bat,features):
     # Compact real wind panel only where actual noon speed exists; no inferred gusts.
     vals=[h["wind"] for c in focus for h in c["hourly"] if h["hour"]==12 and h["wind"] is not None]
     windnote=f' · vento às 12h até {round(max(vals)*3.6)} km/h' if vals else ""
-    note=f'<div style="font-size:21px;line-height:1.15;color:#b9d0e1;margin-top:5px">{"Chuva prevista no dia" if metric in ("rain","hourly") else "Mínima / máxima prevista"}{windnote}</div><div style="font-size:19px;line-height:1.15;color:#a8bacb">IBGE • pontos MET Norway • efeitos ilustrativos, não radar</div>'
+    note=f'<div style="font-size:21px;line-height:1.15;color:#b9d0e1;margin-top:5px">{"Chuva prevista no dia" if metric in ("rain","hourly") else "Mínima / máxima prevista"}{windnote}</div><div style="font-size:19px;line-height:1.15;color:#a8bacb">IBGE • pontos de previsão • efeitos ilustrativos, não radar</div>'
     return C._scene(cena,p,"#081525",panel_start+title+map_svg+"".join(rows)+chart+note+"</div>")
 
 if __name__=="__main__": run()
