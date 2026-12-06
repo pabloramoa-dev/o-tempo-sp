@@ -1,0 +1,122 @@
+name: O Tempo do Fim de Semana — SP
+on:
+  schedule:
+    - cron: '15 21 * * 5' # sexta 18h15 BRT: preparar para 18h40
+    - cron: '5 22 * * 5' # recuperação sexta 19h05 BRT
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: 'Publicar Reel de fim de semana? Desmarcado = somente teste'
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/mapa_fim_semana_estado.py'
+      - 'scripts/publicar_fim_semana_estado.py'
+      - '.github/workflows/reel_fim_semana_estado.yml'
+
+permissions:
+  contents: write
+concurrency:
+  group: o-tempo-sp-fim-semana-estado
+  cancel-in-progress: false
+jobs:
+  fim_semana:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || vars.SP_AUTOMATION_ENABLED != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TZ: America/Sao_Paulo
+      PYTHONUNBUFFERED: '1'
+      PUBLICAR: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publicar == true) }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Verificar semana e publicação anterior
+        id: gate
+        run: |
+          python3 - <<'PY'
+          import datetime, json, os
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+          now=datetime.datetime.now(ZoneInfo("America/Sao_Paulo"))
+          week=(now.date()+datetime.timedelta(days=(5-now.weekday())%7)).isoformat()
+          p=Path("data/fim_semana_publicacoes.json")
+          rec=json.loads(p.read_text()).get(week,{}) if p.exists() else {}
+          pub=os.environ["PUBLICAR"]=="true"
+          if pub and (now.weekday()!=4 or now.hour>=23):
+              raise SystemExit("Fora da janela de publicação de sexta-feira")
+          skip=pub and bool(rec.get("media_id"))
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              print(f"skip={str(skip).lower()}",file=f)
+              print(f"week={week}",file=f)
+          if skip: print("Boletim de fim de semana já publicado.")
+          PY
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.skip != 'true'
+        with:
+          python-version: '3.12'
+      - name: Dependências do piloto aprovado
+        if: steps.gate.outputs.skip != 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q ffmpeg espeak-ng fonts-dejavu-core libcairo2
+          pip install numpy scipy pillow requests kokoro-onnx soundfile cairosvg
+          python -m py_compile scripts/mapa_fim_semana_estado.py scripts/publicar_fim_semana_estado.py
+      - name: Renderizar dados reais, mapa e vozes originais
+        if: steps.gate.outputs.skip != 'true'
+        run: |
+          python -m scripts.mapa_fim_semana_estado
+          test "$(cat output/weekend/week.txt)" = "${{ steps.gate.outputs.week }}"
+          ffmpeg -y -v error -ss 1 -i output/weekend/PREVISAO_SP_FIM_DE_SEMANA.mp4 -frames:v 1 -q:v 2 output/weekend/CAPA.jpg
+      - uses: actions/upload-artifact@v4
+        if: steps.gate.outputs.skip != 'true'
+        with:
+          name: o-tempo-sp-fim-semana-${{ steps.gate.outputs.week }}
+          path: output/weekend/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Aguardar horário-alvo de 18h40
+        if: steps.gate.outputs.skip != 'true' && env.PUBLICAR == 'true'
+        run: |
+          python - <<'PY'
+          import datetime as dt,time
+          from zoneinfo import ZoneInfo
+          now=dt.datetime.now(ZoneInfo("America/Sao_Paulo"))
+          if now.weekday()!=4 or now.hour>=23: raise SystemExit("Janela encerrada")
+          target=now.replace(hour=18,minute=40,second=0,microsecond=0)
+          time.sleep(max(0,(target-now).total_seconds()))
+          PY
+      - name: Hospedar MP4 em Release temporário
+        if: steps.gate.outputs.skip != 'true' && env.PUBLICAR == 'true'
+        id: media
+        run: |
+          test "$(gh repo view "$GITHUB_REPOSITORY" --json visibility -q .visibility)" = PUBLIC
+          TAG="reel-fim-semana-sp-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" output/weekend/PREVISAO_SP_FIM_DE_SEMANA.mp4 output/weekend/CAPA.jpg output/weekend/LEGENDA.txt --title "$TAG" --notes "Boletim de fim de semana @otemposp"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "url=https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/PREVISAO_SP_FIM_DE_SEMANA.mp4" >> "$GITHUB_OUTPUT"
+          echo "cover=https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/CAPA.jpg" >> "$GITHUB_OUTPUT"
+      - name: Publicar no Instagram e persistir recibo
+        if: steps.gate.outputs.skip != 'true' && env.PUBLICAR == 'true'
+        id: publish
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          META_GRAPH_VERSION: ${{ vars.META_GRAPH_VERSION || 'v26.0' }}
+          WEEKEND_VIDEO_URL: ${{ steps.media.outputs.url }}
+          WEEKEND_COVER_URL: ${{ steps.media.outputs.cover }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python -m scripts.publicar_fim_semana_estado
+      - name: Limpar Releases antigos do fim de semana após confirmação
+        if: steps.publish.outcome == 'success' && env.PUBLICAR == 'true'
+        run: |
+          cutoff=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          gh release list --limit 100 --json tagName,createdAt --jq ".[] | select(.tagName | startswith(\"reel-fim-semana-sp-\")) | select(.createdAt < \"$cutoff\") | .tagName" | while read -r tag; do
+            [ -z "$tag" ] || gh release delete "$tag" --cleanup-tag --yes
+          done
