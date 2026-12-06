@@ -38,6 +38,7 @@ jobs:
       REEL_REPUBLICACAO: ''
       # Formato do boletim: dupla (padrão) ou solo. Ver README > Boletim em dupla.
       SP_FORMATO: ${{ vars.SP_FORMATO || 'dupla' }}
+      SP_VISUAL: ${{ vars.SP_VISUAL || 'mapas' }}
     steps:
       - uses: actions/checkout@v4
         with:
