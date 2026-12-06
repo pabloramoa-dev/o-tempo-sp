@@ -1,4 +1,4 @@
-name: Piloto O Tempo SP - mapas e meteorologia avançados
+name: Piloto O Tempo SP - mapas avançados (rodapé corrigido)
 on:
   push:
     branches: [piloto/mapa-sp-avancado-2026-12-05]
