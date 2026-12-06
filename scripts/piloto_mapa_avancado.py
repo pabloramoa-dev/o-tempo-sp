@@ -154,6 +154,12 @@ def run():
     old_html=D.html_dupla
     def animated_html(p, falante, boca_outro, extras, outro):
         h=old_html(p,falante,boca_outro,extras,outro)
+        # HyperFrames rejects layout-property motion. Use composited transform,
+        # constant 30 px/s, without integer snapping or forced layout reflow.
+        before='tl.fromTo(trilho, { left: 0 }, { left: -tickerDistancia, duration: tickerDistancia / tickerMaxPxPorSegundo, ease: "none", snap: { left: 1 } }, 0);'
+        after='tl.fromTo(trilho, { x: 0 }, { x: -tickerDistancia, duration: tickerDistancia / tickerMaxPxPorSegundo, ease: "none", force3D: true }, 0);'
+        assert before in h, "Ticker original mudou; revisar antes de renderizar"
+        h=h.replace(before,after,1)
         # Avoid a duplicate track index in the original duet overlay.
         h=h.replace('id="bp-wrap" class="clip" data-start="0"','id="bp-wrap" class="clip" data-start="0"',1)
         h=h.replace('data-track-index="12"><div id="bp-mov">','data-track-index="14"><div id="bp-mov">',1)
