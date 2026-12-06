@@ -27,7 +27,7 @@ def test_only_highest_rain_closes_video(pauta):
     assert beats[-2]["dados"]["local"] == "Tatuapé"
     assert beats[-1]["tipo"] == "cta"
     assert len([b for b in beats if b["tipo"] == "cta"]) == 1
-    assert beats[-1]["fala"] == "Digite aqui o nome da sua cidade que eu te falo a previsão atualizada."
+    assert beats[-1]["fala"] == "Qual é a sua região? Comente para receber a previsão atualizada. Siga O Tempo SP e envie para quem mora em São Paulo."
     assert "Tatuapé" in beats[-1]["dados"]["sub"]
     assert data == prev
     assert len(cities) == 15
