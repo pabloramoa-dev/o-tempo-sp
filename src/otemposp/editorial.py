@@ -55,7 +55,7 @@ def summarise(snapshot: dict, when: str = 'hoje') -> dict:
         + rows
         + '\n\nPrevisão por pontos representativos, sujeita a mudanças. '
         + note
-        + f'Dados: {snapshot["source"]}. #OTempoSP #PrevisaoSP #SaoPaulo'
+        + f'Dados: {snapshot["source"]}.\nQual é a sua região? Comente, siga @otemposp e envie para quem mora em SP. #OTempoSP #PrevisaoSP #SaoPaulo'
     )
     return {'when': when, 'date': snapshot['forecast_date'], 'script': script,
             'cards': cards, 'caption': caption, 'hottest': hottest, 'wettest': wettest,
