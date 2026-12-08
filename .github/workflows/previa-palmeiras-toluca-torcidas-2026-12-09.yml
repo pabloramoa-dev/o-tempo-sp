@@ -1,0 +1,60 @@
+name: Prévia especial Palmeiras ou Toluca
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/previa-palmeiras-toluca-torcidas-2026-12-09.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-hyperframes
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Preparar dependências originais
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg espeak-ng libcairo2-dev libpango1.0-dev pkg-config
+          pip install -r requirements-voice.txt
+      - name: Renderizar especial com a dupla oficial
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from hyperframes import gerar_dupla as D
+          from html import escape
+          import json
+          beats, speakers = [], []
+          def add(who, typ, text, **data):
+              beats.append(dict(tipo=typ, fala=text, legenda=text, dados=data))
+              speakers.append(who)
+          add('bira','nenhum','Amanhã, às duas da tarde, o Brasil se divide em dois: Palmeiras de um lado, e todo mundo torcendo pro Toluca do outro!')
+          add('bia','gancho','Palmeirense, amanhã é decisão! Em São Paulo, máxima perto de vinte e sete graus, noventa por cento de chance de chuva no dia e risco de trovoadas. Sofá, pipoca e camisa verde! Lá em Doha, na hora do jogo, tempo seco, vinte graus e vento perto de vinte e sete por hora. Vento que pode mexer com a bola!', numero='27°', sub='PALMEIRAS • 90% CHUVA NO DIA', local='SÃO PAULO', tema='temporal')
+          add('bira','gancho','E do outro lado? Corintiano, são-paulino, santista: quem não é Palmeiras, amanhã é Toluca! Vocês vão assistir com a mesma previsão de chuva, mas torcendo pro México com o coração!', numero='90%', sub='TODO MUNDO É TOLUCA?', local='CHANCE DE CHUVA NO DIA • SP', tema='chuva')
+          add('bia','nenhum','Palmeiras e Toluca, amanhã, às duas da tarde, valendo vaga na Copa Challenger.')
+          add('bira','cta','Comenta aqui: Palmeiras ou Toluca? Marca aquele amigo que vai torcer contra junto com você! E siga O Tempo SP.', chamada='PALMEIRAS OU TOLUCA?', sub='09/12 • 14H • @OTEMPOSP')
+          cities=[dict(nome='São Paulo',min=17,max=27,chuva_mm=5.1),dict(nome='Doha',min=20,max=24,chuva_mm=0.1)]
+          caption='⚽ Amanhã, 09/12, às 14h: Palmeiras x Toluca na Copa Intercontinental! 💚 De um lado, o Palmeiras. ❤️ Do outro, corintiano, são-paulino, santista: quem amanhã é Toluca? Em SP, máxima de 27°C e 90% de chance de chuva no dia (Meteored); risco de trovoadas. Em Doha, na hora do jogo, tempo seco, cerca de 20°C e vento perto de 27 km/h. Comenta: Palmeiras ou Toluca? Siga @otemposp. #Palmeiras #Toluca #PrevisãoDoTempo #SãoPaulo'
+          D.roteiro_dupla=lambda _: (beats,speakers,cities,'bira','bia')
+          D.C.TITULOS['eventos_fim_de_semana']='DE QUE LADO VOCÊ ESTÁ?'
+          original=D.C.compor
+          def compor(p):
+              return original(p).replace('PREVISÃO<br>DO TEMPO<br>SÃO PAULO','PALMEIRAS<br>OU TOLUCA?').replace('HOJE · 09/12','QUARTA · 09/12').replace('PREVISÃO DAS 6H','ESPECIAL • 14H').replace('MANHÃ EM SÃO PAULO','ESPECIAL DO TEMPO')
+          D.C.compor=compor
+          brief=dict(when='amanhã',date='2026-12-09',is_fixture=False,especial_eventos=True,caption=caption,wettest=dict(rain_pct=90,rain_mm=5.1))
+          out=Path('output/palmeiras_toluca/PALMEIRAS_OU_TOLUCA.mp4')
+          D.render_brief_dupla(brief,out)
+          assert out.stat().st_size>100000
+          out.with_suffix('.fontes.json').write_text(json.dumps({'Meteored':'https://www.meteored.com.br/sao-paulo.htm','FIFA':'https://www.fifa.com/pt/tournaments/mens/intercontinentalcup/2026/articles/palmeiras-toluca-previa-informacoes-derbi-das-americas-2026','Defesa Civil SP':'https://admin.defesacivil.sp.gov.br/previsaodotempo/sp','Climatempo':'https://www.climatempo.com.br/previsao-do-tempo/amanha/cidade/558/saopaulo-sp','Weather Underground':'https://www.wunderground.com/hourly/qa/doha%3E/date/2026-12-9','INMET':'https://portal.inmet.gov.br/noticias/inmet-divulga-previs%C3%A3o-para-semana-de-07-a-14-de-dezembro-de-2026'},ensure_ascii=False,indent=2))
+          PY
+          ffprobe -v error -show_entries format=duration,size -of json output/palmeiras_toluca/PALMEIRAS_OU_TOLUCA.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: palmeiras-ou-toluca-mp4
+          path: output/palmeiras_toluca/PALMEIRAS_OU_TOLUCA.*
+          retention-days: 7
+          if-no-files-found: error
