@@ -27,6 +27,8 @@ jobs:
           gh run download 48071692751 --repo "$GITHUB_REPOSITORY" --name palmeiras-ou-toluca-mp4 --dir output/aprovado
           test -s output/aprovado/PALMEIRAS_OU_TOLUCA.mp4
           test -s output/aprovado/PALMEIRAS_OU_TOLUCA.txt
+          sudo apt-get update -qq
+          sudo apt-get install -y -q ffmpeg
           ffprobe -v error -show_entries format=duration,size -of json output/aprovado/PALMEIRAS_OU_TOLUCA.mp4
           pip install requests
       - name: Publicar uma única vez na conta autorizada
