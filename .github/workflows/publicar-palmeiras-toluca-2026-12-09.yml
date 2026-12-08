@@ -1,0 +1,109 @@
+name: Publicar Reel aprovado Palmeiras ou Toluca
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publicar-palmeiras-toluca-2026-12-09.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: instagram-otemposp
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Baixar exatamente o vídeo aprovado
+        run: |
+          test "$(gh run view 48071692751 --repo "$GITHUB_REPOSITORY" --json conclusion --jq .conclusion)" = success
+          mkdir -p output/aprovado
+          gh run download 48071692751 --repo "$GITHUB_REPOSITORY" --name palmeiras-ou-toluca-mp4 --dir output/aprovado
+          test -s output/aprovado/PALMEIRAS_OU_TOLUCA.mp4
+          test -s output/aprovado/PALMEIRAS_OU_TOLUCA.txt
+          ffprobe -v error -show_entries format=duration,size -of json output/aprovado/PALMEIRAS_OU_TOLUCA.mp4
+          pip install requests
+      - name: Publicar uma única vez na conta autorizada
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          META_GRAPH_VERSION: ${{ vars.META_GRAPH_VERSION || 'v26.0' }}
+        run: |
+          python - <<'PY'
+          import os, json, time, subprocess
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          from pathlib import Path
+          import requests
+          now=datetime.now(ZoneInfo('America/Sao_Paulo'))
+          assert now.date().isoformat()=='2026-12-08', 'Roteiro usa amanhã; publicação fora da data bloqueada'
+          repo=os.environ['GITHUB_REPOSITORY']
+          tag='reel-palmeiras-toluca-aprovado-20261208'
+          folder=Path('output/aprovado')
+          video=folder/'PALMEIRAS_OU_TOLUCA.mp4'
+          caption=(folder/'PALMEIRAS_OU_TOLUCA.txt').read_text(encoding='utf-8').strip()
+          assert 'Toluca' in caption and '@otemposp' in caption
+          user=os.environ['IG_USER_ID'].strip()
+          token=os.environ['IG_ACCESS_TOKEN'].strip()
+          assert user.isdecimal() and token
+          host='graph.facebook.com' if token.startswith('EAA') else 'graph.instagram.com'
+          base=f"https://{host}/{os.environ['META_GRAPH_VERSION']}"
+          def api(method,path,**kw):
+              r=requests.request(method,f'{base}/{path}',headers={'Authorization':'Bearer '+token},timeout=60,**kw)
+              r.raise_for_status()
+              obj=r.json()
+              if obj.get('error'): raise RuntimeError('Meta retornou erro')
+              return obj
+          account=api('GET',user,params={'fields':'id,username'})
+          assert account.get('username','').lower()=='otemposp', 'Conta incorreta'
+          posts=api('GET',user+'/media',params={'fields':'id,caption,permalink,timestamp','limit':50})
+          for post in posts.get('data',[]):
+              if (post.get('caption') or '').strip()==caption:
+                  print('Reel já publicado:',post.get('id'),post.get('permalink'))
+                  (folder/'recibo.json').write_text(json.dumps(post,ensure_ascii=False))
+                  raise SystemExit(0)
+          assert subprocess.check_output(['gh','repo','view',repo,'--json','visibility','-q','.visibility'],text=True).strip()=='PUBLIC'
+          # Release de nome fixo é reserva persistente; não repetir após falha incerta.
+          existing=subprocess.run(['gh','release','view',tag,'--repo',repo],capture_output=True)
+          if existing.returncode==0:
+              raise RuntimeError('Já existe reserva de publicação: verificar Meta antes de tentar novamente')
+          subprocess.run(['gh','release','create',tag,str(video),'--repo',repo,'--title','Reel aprovado Palmeiras ou Toluca','--notes','Reserva de publicação única do vídeo aprovado, execução 48071692751'],check=True)
+          url=f'https://github.com/{repo}/releases/download/{tag}/{video.name}'
+          container=api('POST',user+'/media',data={'media_type':'REELS','video_url':url,'caption':caption,'share_to_feed':'true'})['id']
+          receipt=folder/'recibo.json'
+          receipt.write_text(json.dumps({'container':container,'status':'processing'}))
+          subprocess.run(['gh','release','upload',tag,str(receipt),'--repo',repo],check=True)
+          for _ in range(90):
+              status=api('GET',container,params={'fields':'status_code'})['status_code']
+              if status=='FINISHED': break
+              if status in ('ERROR','EXPIRED','PUBLISHED'): raise RuntimeError('Estado Meta: '+status)
+              time.sleep(5)
+          else: raise RuntimeError('Timeout de processamento')
+          mid=api('POST',user+'/media_publish',data={'creation_id':container})['id']
+          receipt.write_text(json.dumps({'media_id':mid,'container':container,'status':'published'}))
+          subprocess.run(['gh','release','upload',tag,str(receipt),'--clobber','--repo',repo],check=True)
+          details={}
+          for _ in range(8):
+              try:
+                  details=api('GET',mid,params={'fields':'id,permalink,media_type'})
+                  if details.get('id')==mid and details.get('permalink'): break
+              except requests.RequestException: pass
+              time.sleep(3)
+          else: raise RuntimeError('Publicado, mas permalink não confirmado; não repetir')
+          receipt.write_text(json.dumps(details,ensure_ascii=False))
+          subprocess.run(['gh','release','upload',tag,str(receipt),'--clobber','--repo',repo],check=True)
+          print('REEL PUBLICADO E CONFIRMADO:',details['id'],details['permalink'])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recibo-palmeiras-toluca
+          path: output/aprovado/recibo.json
+          if-no-files-found: ignore
+          retention-days: 7
