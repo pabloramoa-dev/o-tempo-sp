@@ -1,0 +1,60 @@
+name: Prévia especial Dois climas um jogo
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/previa-dois-climas-2026-12-09.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-hyperframes
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Preparar dependências originais
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg espeak-ng libcairo2-dev libpango1.0-dev pkg-config
+          pip install -r requirements-voice.txt
+      - name: Renderizar especial com a dupla oficial
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from hyperframes import gerar_dupla as D
+          from html import escape
+          import json
+          beats, speakers = [], []
+          def add(who, typ, text, **data):
+              beats.append(dict(tipo=typ, fala=text, legenda=text, dados=data))
+              speakers.append(who)
+          add('bira','nenhum','Dois climas, um jogo! Chuva em São Paulo e vento em Doha para Palmeiras e Toluca.')
+          add('bia','gancho','Quarta, às duas da tarde, São Paulo pode ter pancadas e trovoadas durante o jogo. Se sair, procure abrigo em caso de raios.', numero='28°', sub='14H • RISCO DE TROVOADAS À TARDE', local='SÃO PAULO', tema='temporal')
+          add('bira','gancho','Em Doha, às oito da noite, cerca de vinte graus, sem chuva prevista e vento perto de vinte e sete quilômetros por hora.', numero='27 km/h', sub='20H LOCAL • 20° • TEMPO SECO', local='DOHA', tema='vento')
+          add('bia','nenhum','Palmeiras e Toluca, nove de dezembro, às duas da tarde, valendo vaga na Copa Challenger.')
+          add('bira','cta','Marque quem vai assistir com você! De onde vai torcer? Siga O Tempo SP.', chamada='DE ONDE VOCÊ VAI TORCER?', sub='PALMEIRAS X TOLUCA • 09/12 • 14H')
+          cities=[dict(nome='São Paulo',min=19,max=31,chuva_mm=20),dict(nome='Doha',min=20,max=24,chuva_mm=0.1)]
+          caption='⚽🌧️ Palmeiras x Toluca, quarta-feira 09/12 às 14h (Brasília). Em São Paulo, risco de chuva e trovoadas à tarde. Em Doha, tempo seco na hora do jogo, cerca de 20°C e vento perto de 27 km/h. De onde você vai torcer? Siga @otemposp. Fontes: FIFA, Defesa Civil SP, INMET, Climatempo e Weather Underground. #Palmeiras #PrevisãoDoTempo #SãoPaulo'
+          D.roteiro_dupla=lambda _: (beats,speakers,cities,'bira','bia')
+          D.C.TITULOS['eventos_fim_de_semana']='DOIS CLIMAS, UM JOGO'
+          original=D.C.compor
+          def compor(p):
+              return original(p).replace('PREVISÃO<br>DO TEMPO<br>SÃO PAULO','DOIS CLIMAS,<br>UM JOGO').replace('HOJE · 09/12','QUARTA · 09/12').replace('PREVISÃO DAS 6H','ESPECIAL • 14H').replace('MANHÃ EM SÃO PAULO','ESPECIAL DO TEMPO')
+          D.C.compor=compor
+          brief=dict(when='amanhã',date='2026-12-09',is_fixture=False,especial_eventos=True,caption=caption,wettest=dict(rain_pct=None,rain_mm=20))
+          out=Path('output/dois_climas/DOIS_CLIMAS_UM_JOGO.mp4')
+          D.render_brief_dupla(brief,out)
+          assert out.stat().st_size>100000
+          out.with_suffix('.fontes.json').write_text(json.dumps({'FIFA':'https://www.fifa.com/pt/tournaments/mens/intercontinentalcup/2026/articles/palmeiras-toluca-previa-informacoes-derbi-das-americas-2026','Defesa Civil SP':'https://admin.defesacivil.sp.gov.br/previsaodotempo/sp','Climatempo':'https://www.climatempo.com.br/previsao-do-tempo/amanha/cidade/558/saopaulo-sp','Weather Underground':'https://www.wunderground.com/hourly/qa/doha%3E/date/2026-12-9','INMET':'https://portal.inmet.gov.br/noticias/inmet-divulga-previs%C3%A3o-para-semana-de-07-a-14-de-dezembro-de-2026'},ensure_ascii=False,indent=2))
+          PY
+          ffprobe -v error -show_entries format=duration,size -of json output/dois_climas/DOIS_CLIMAS_UM_JOGO.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dois-climas-um-jogo-mp4
+          path: output/dois_climas/DOIS_CLIMAS_UM_JOGO.*
+          retention-days: 7
+          if-no-files-found: error
