@@ -174,7 +174,11 @@ def collect(root, expected, request=_request, now=None):
     user = user or 'me'
     if not token:
         return {'status':'credentials_missing','measurements':[]}
-    base = os.environ.get('IG_GRAPH_BASE','https://graph.instagram.com/v26.0').rstrip('/')
+    # Mesmo critério do publicador: token IGAA… só vale em graph.instagram.com,
+    # token EAA… (Login do Facebook) só em graph.facebook.com. Fixar o host
+    # do Instagram devolvia 401 para canais com token do Facebook.
+    host = 'graph.instagram.com' if token.startswith('IG') else 'graph.facebook.com'
+    base = os.environ.get('IG_GRAPH_BASE', f'https://{host}/v26.0').rstrip('/')
     account = request(base,user,token,{'fields':'id,username'})
     if (account.get('username') or '').lower().lstrip('@') != expected.lower().lstrip('@'):
         raise ValueError('Conta de métricas não corresponde a este canal')
