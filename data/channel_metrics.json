@@ -1,0 +1,105 @@
+{
+  "measurements": [],
+  "status": "partial",
+  "errors": [
+    {
+      "media_id": "18141822562736355",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "17919821955495003",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18578410855074068",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18125290535050549",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18141384979642638",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "17895114759458307",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18107470337361434",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18093931016266809",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18099964769443065",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18079317047773168",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "17889984699691224",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18379781281210205",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "17872845108658990",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18129000704293952",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "17892145887621997",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18113670368241726",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "17957795283292681",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18047868128839095",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18121937978085880",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18124099403069514",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "17924068560530186",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18125047867952667",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "17896257885618244",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18113382959239430",
+      "error": "HTTPError"
+    }
+  ],
+  "updated_at": "2026-12-09T01:20:31.651469+00:00",
+  "account": "otemposp",
+  "comparacao_semanal_ganchos": []
+}
