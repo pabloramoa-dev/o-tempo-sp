@@ -417,6 +417,9 @@ def preparar_dupla(brief, out):
         'boca': [[c['start'], c['value']] for c in cues[lider]],
         'dupla': {'apresenta': lider, 'acompanha': outro, 'falantes': falante},
     }
+    # Mapa guiado pela narração (aprovado no Piloto 2, 04/12/2026). Falha => boletim sem mapa.
+    from src.otemposp import mapa_guiado
+    pacote['mapa'] = mapa_guiado.preparar(brief)
     ult = cenas[-1]
     pacote['tSiga'] = round(max(0.5, min(ult['ini'] + 0.9, dur - 2.2) if ult['tipo'] == 'cta' else dur - 2.6), 2)
     n_titulo = len(C.TITULOS.get(formato, 'O TEMPO SP').split())
