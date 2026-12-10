@@ -90,6 +90,19 @@ def satellite():
         print("Imagem observada omitida:",type(exc).__name__,flush=True)
         return None
 
+def _periodo(h):
+    return "de madrugada" if h<6 else "pela manhã" if h<12 else "à tarde" if h<18 else "à noite"
+
+
+def _pico_chuva(city):
+    """Hora de maior chuva (>= 0,2 mm/h) no ponto mais chuvoso, ou None."""
+    hours=city.get("hourly") or []
+    if not hours or (city.get("chuva_mm") or 0)<1:
+        return None
+    peak=max(hours,key=lambda h:h.get("rain") or 0)
+    return int(peak["hour"]) if (peak.get("rain") or 0)>=.2 else None
+
+
 def render_standard(brief,snap,destination):
     """Use live data from the existing collection and isolate renderer overrides."""
     OUT.mkdir(parents=True,exist_ok=True)
@@ -127,8 +140,18 @@ def render_standard(brief,snap,destination):
             first["dados"]["metric"]="rain"
             first["dados"]["title"]="MAIOR VOLUME PREVISTO"
         else:
-            period=f"a partir das {start} horas" if start else when
-            first["fala"]=first["legenda"]=f"Vai sair {when}? Em {hot['nome']}, a máxima prevista {period} chega a {hot['max']} graus. Confira o mapa de São Paulo."
+            # Boletim útil (10/12/2026): abre com o fato do dia — calor e hora da chuva.
+            partes=[]
+            if hot["max"]>=35:
+                partes.append(f"calor forte, com até {hot['max']} graus em {hot['nome']}")
+            else:
+                partes.append(f"máximas até {hot['max']} graus")
+            pico_h=_pico_chuva(wet)
+            if pico_h is not None:
+                partes.append("chuva "+_periodo(pico_h))
+            elif wet["chuva_mm"]<1:
+                partes.append("sem chuva significativa")
+            first["fala"]=first["legenda"]=f"{when.capitalize()} em São Paulo: "+" e ".join(partes)+"."
             first["dados"].update(focus=[hot["nome"]],metric="temp",title="MAIOR MÁXIMA PREVISTA")
         if start:
             first["dados"]["title"] += f" • A PARTIR DAS {start:02d}H"
@@ -139,10 +162,7 @@ def render_standard(brief,snap,destination):
                 # Keep temperature only per location; rainfall summary at end.
             else:
                 d.update(focus=[wet["nome"]],metric="rain",title="MAIOR CHUVA PREVISTA")
-        # Extra observed image scene is informational, clearly distinct from prediction.
-        if sat:
-            fala="Esta é uma imagem de satélite do dia anterior à coleta, não uma previsão de chuva."
-            beats.insert(-1,dict(tipo="frase",fala=fala,legenda=fala,dados=dict(satellite=sat,title="IMAGEM OBSERVADA")))
+        # Boletim útil: a imagem de satélite de ONTEM saiu da fala (não é previsão).
         # Add hourly rain window only if actual one-hour model values exist.
         hours=wet.get("hourly",[])
         if hours and wet["chuva_mm"]>=1:
@@ -150,7 +170,19 @@ def render_standard(brief,snap,destination):
             if peak["rain"]>=.2:
                 fala=f"Em {wet['nome']}, o maior volume por hora está previsto por volta das {peak['hour']} horas."
                 beats.insert(-1,dict(tipo="frase",fala=fala,legenda=fala,dados=dict(focus=[wet["nome"]],metric="hourly",title="CHUVA AO LONGO DO DIA")))
-        beats[-1]["fala"]=beats[-1]["legenda"]="Qual é a sua cidade ou bairro? Digite aqui o nome da sua cidade que eu te falo a previsão atualizada. Siga O Tempo SP e compartilhe."
+        # Boletim útil: uma dica prática falada e CTA curto.
+        dicas=[]
+        if hot["max"]>=32:
+            dicas.append("beba água")
+        pico_h=_pico_chuva(wet)
+        if pico_h is not None:
+            dicas.append("leve guarda-chuva se for sair "+_periodo(pico_h))
+        elif wet["chuva_mm"]>=1:
+            dicas.append("leve guarda-chuva")
+        if dicas:
+            fala=(" e ".join(dicas)+".").capitalize()
+            beats.insert(-1,dict(tipo="frase",fala=fala,legenda=fala,dados=dict(focus=[hot["nome"]],metric="temp",title="DICA DO DIA")))
+        beats[-1]["fala"]=beats[-1]["legenda"]="Comente sua cidade que a gente responde."
         return beats,cities
     produce.pauta=pauta
     def scenes(beats):
