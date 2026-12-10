@@ -40,6 +40,7 @@ def collect(offset):
                 rain=next1["details"]["precipitation_amount"],
                 cloud=v.get("cloud_area_fraction"),wind=v.get("wind_speed"),
                 direction=v.get("wind_from_direction"),humidity=v.get("relative_humidity"),
+                apparent=v.get("apparent_air_temperature"),uv=v.get("ultraviolet_index_clear_sky"),
                 symbol=next1.get("summary",{}).get("symbol_code")))
         return row
     met_forecast.summarize=enriched
@@ -128,6 +129,14 @@ def render_standard(brief,snap,destination):
             source=points[c["nome"]]
             c.update(lat=source["latitude"],lon=source["longitude"],hourly=source.get("hourly",[]),sector_id=source["sector"])
         hot=max(cities,key=lambda c:c["max"])
+        # MET complete (10/12/2026): sensação térmica e UV de céu claro por cidade
+        def _mx(c,k):
+            xs=[h.get(k) for h in c.get("hourly",[]) if isinstance(h.get(k),(int,float))]
+            return max(xs) if xs else None
+        sens_rows=[(round(_mx(c,"apparent")),c["nome"]) for c in cities if _mx(c,"apparent") is not None]
+        sens_max,sens_city=max(sens_rows) if sens_rows else (None,None)
+        uvs=[_mx(c,"uv") for c in cities if _mx(c,"uv") is not None]
+        uv_max=max(uvs) if uvs else None
         cold=min(cities,key=lambda c:c["min"])
         wet=max(cities,key=lambda c:c["chuva_mm"])
         first=beats[0]
@@ -142,7 +151,9 @@ def render_standard(brief,snap,destination):
         else:
             # Boletim útil (10/12/2026): abre com o fato do dia — calor e hora da chuva.
             partes=[]
-            if hot["max"]>=35:
+            if sens_max is not None and sens_max>=32 and sens_max-hot["max"]>=3:
+                partes.append(f"sensação de até {sens_max} graus em {sens_city}")
+            elif hot["max"]>=35:
                 partes.append(f"calor forte, com até {hot['max']} graus em {hot['nome']}")
             else:
                 partes.append(f"máximas até {hot['max']} graus")
@@ -172,15 +183,18 @@ def render_standard(brief,snap,destination):
                 beats.insert(-1,dict(tipo="frase",fala=fala,legenda=fala,dados=dict(focus=[wet["nome"]],metric="hourly",title="CHUVA AO LONGO DO DIA")))
         # Boletim útil: uma dica prática falada e CTA curto.
         dicas=[]
-        if hot["max"]>=32:
+        if hot["max"]>=32 or (sens_max or 0)>=32:
             dicas.append("beba água")
+        if uv_max is not None and uv_max>=8:
+            dicas.append("use protetor")
         pico_h=_pico_chuva(wet)
         if pico_h is not None:
             dicas.append("leve guarda-chuva se for sair "+_periodo(pico_h))
         elif wet["chuva_mm"]>=1:
             dicas.append("leve guarda-chuva")
         if dicas:
-            fala=(" e ".join(dicas)+".").capitalize()
+            fala=((", ".join(dicas[:-1])+" e "+dicas[-1]) if len(dicas)>1 else dicas[0])+"."
+            fala=fala[0].upper()+fala[1:]
             beats.insert(-1,dict(tipo="frase",fala=fala,legenda=fala,dados=dict(focus=[hot["nome"]],metric="temp",title="DICA DO DIA")))
         beats[-1]["fala"]=beats[-1]["legenda"]="Comente sua cidade que a gente responde."
         return beats,cities

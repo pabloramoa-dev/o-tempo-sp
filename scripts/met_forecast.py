@@ -10,7 +10,7 @@ import os
 import requests
 from src.otemposp.geo import daily_locations
 
-ENDPOINT = "https://api.met.no/weatherapi/locationforecast/2.0/compact"
+ENDPOINT = "https://api.met.no/weatherapi/locationforecast/2.0/complete"   # + sensação e UV (10/12/2026)
 LOCAL = ZoneInfo("America/Sao_Paulo")
 SOURCE = "MET Norway • CC BY 4.0 • https://api.met.no/"
 
