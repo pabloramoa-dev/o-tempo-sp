@@ -1,0 +1,2 @@
+# Falso positivo: nome do cache do mapa IBGE no workflow, não é segredo
+8408323d448f020d60e6630206035c9561d4b5d5:.github/workflows/reels.yml:generic-api-key:59
