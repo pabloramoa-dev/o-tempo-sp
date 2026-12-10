@@ -46,23 +46,22 @@ def montar(rel):
         detalhe = "Áreas sob aviso: " + area_oficial(cidades) + "."
         atrib="Fonte: aviso oficial do INMET."
     else:
-        abertura=(f"Atenção, {rel['local']}! Dois modelos indicam {tipo} "
+        abertura=(f"Atenção, {rel['local']}! A previsão indica {tipo} "
                   f"{quando}, com início previsto por volta das {inicio:%Hh}. "
                   f"Destaque para {local}.")
         unidade=e["unidade"]
         if e["tipo"]=="vento":
-            detalhe=f"Os dois modelos apontam rajadas de pelo menos {e['valor']:g} quilômetros por hora."
+            detalhe=f"Podem ocorrer rajadas de pelo menos {e['valor']:g} quilômetros por hora."
         elif e["tipo"]=="chuva":
-            detalhe=f"Os dois modelos apontam acumulado de pelo menos {e['valor']:g} {unidade}."
+            detalhe=f"Pode chover pelo menos {e['valor']:g} {unidade.replace('mm em 1h','milímetros em uma hora').replace('mm em 3h','milímetros em três horas').replace('mm em 24h','milímetros em vinte e quatro horas')}."
         else:
-            detalhe="ICON e GFS concordam com essa possibilidade, mas ela não é certeza de ocorrência."
+            detalhe="É uma possibilidade, não uma certeza."
         atrib="Fontes: ICON e GFS via Open-Meteo."
     oficial=""
     if oficiais and not rel["modo"].startswith("aviso_oficial_"):
         a=oficiais[0]
         oficial=f" O INMET também possui aviso de {a['evento'].lower()} para " + area_oficial(a.get("cidades", [])) + ". "
-    orientacao=("É uma previsão de risco, não certeza. Evite ficar debaixo de árvores "
-                "durante rajadas e acompanhe os canais da Defesa Civil.")
+    orientacao=("É previsão, não certeza. Evite ficar debaixo de árvores durante a chuva forte.")
     if rel["modo"]=="aviso_oficial_defesa_civil":
         orientacao=aviso.get("instrucoes") or "Acompanhe a Defesa Civil local. Em emergência, ligue 199 ou 193."
         if len(orientacao)>350: orientacao="Acompanhe as instruções completas da Defesa Civil no aviso oficial. Em emergência, ligue 199 ou 193."

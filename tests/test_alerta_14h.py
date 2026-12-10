@@ -116,7 +116,7 @@ class Alertas14h(unittest.TestCase):
         from unittest.mock import patch
         from tools.alerta_14h import verificar
         agora = datetime(2026, 11, 29, 19, tzinfo=TZ)
-        aviso = {"id":"1","tipo":"temporal","evento":"Tempestade","cidades":["Cidade fora da amostra"],
+        aviso = {"id":"1","tipo":"temporal","evento":"Tempestade","severidade":"Severe","cidades":["Cidade fora da amostra"],
                  "inicio":(agora-timedelta(hours=1)).isoformat(),"fim":(agora+timedelta(hours=6)).isoformat()}
         fonte={"fontes":{"inmet":{"dados":[aviso]}},"completa":True}
         with patch("tools.alerta_14h.fontes", return_value=fonte), patch("tools.alerta_14h.fetch",side_effect=ValueError("sem modelos")):
@@ -212,15 +212,18 @@ class Alertas14h(unittest.TestCase):
                    cidades=cidades+["Campinas"],inicio=agora.isoformat(),
                    fim=(agora+timedelta(hours=4)).isoformat(),descricao="30 a 60 mm/h")
         beats,legenda,lista=montar([aviso], "São Paulo", "@otemposp", agora, TZ)
+        # Política de alertas (10/12/2026): a voz cita até 3 cidades grandes e
+        # "mais N"; a lista completa fica na legenda.
         exemplos=[b for b in beats if b["dados"]["titulo"]!="ORIENTAÇÕES"]
         self.assertTrue(exemplos)
-        narrados=[n for b in exemplos for n in b["dados"]["detalhe"].replace(" e ",", ").split(", ")]
-        self.assertEqual(len(narrados),10)
-        self.assertEqual(len(set(narrados)),10)
-        self.assertTrue(set(narrados).issubset(cidades))
-        self.assertIn("Campinas",narrados)
-        self.assertIn("São José dos Campos",narrados)
-        self.assertIn("Santos",narrados)
+        self.assertEqual(len(beats),3)
+        self.assertIn("e mais",beats[0]["fala"])
+        self.assertIn("laranja",beats[0]["fala"])
+        self.assertIn("Campinas",beats[0]["fala"])
+        self.assertIn("São José dos Campos",legenda+lista)
+        for c in cidades:
+            self.assertIn(c,legenda+lista)
+        self.assertIn("Santos",beats[0]["fala"])
         self.assertNotIn("36 municípios"," ".join(b["fala"] for b in exemplos))
         self.assertLessEqual(len(legenda),2200)
         self.assertIn("um nove nove",beats[-1]["fala"])

@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import requests
+from politica_alertas import filtrar_oficiais as _pol_oficiais, filtrar_modelos as _pol_modelos
 
 CONFIG = {"uf":"SP","label":"São Paulo","handle":"@otemposp","municipio":"São Paulo","defesa_civil":"https://www.defesacivil.sp.gov.br/","cidades":[["São Paulo",-23.5505,-46.6333],["Santos",-23.9608,-46.3336],["Campinas",-22.9056,-47.0608],["São José dos Campos",-23.1896,-45.8841],["Sorocaba",-23.5015,-47.4526],["Bauru",-22.3145,-49.0587],["Ribeirão Preto",-21.1704,-47.8103],["Presidente Prudente",-22.1256,-51.3889],["Marília",-22.214,-49.9455],["Registro",-24.4871,-47.8435],["Jacareí",-23.3053,-45.9658],["Caçapava",-23.1008,-45.7066],["Taubaté",-23.0264,-45.5553],["Pindamonhangaba",-22.9239,-45.4617],["Aparecida",-22.846,-45.233],["Guaratinguetá",-22.816,-45.193],["Lorena",-22.731,-45.124],["Cachoeira Paulista",-22.665,-45.009],["Cruzeiro",-22.576,-44.963],["Campos do Jordão",-22.739,-45.591],["Santo Antônio do Pinhal",-22.827,-45.663],["São Bento do Sapucaí",-22.689,-45.731],["Monteiro Lobato",-22.956,-45.84],["Bananal",-22.683,-44.324],["Queluz",-22.537,-44.778],["Areias",-22.578,-44.699],["Silveiras",-22.663,-44.852],["Arapeí",-22.673,-44.444],["Cunha",-23.075,-44.96],["São José do Barreiro",-22.642,-44.578]]}
 TZ = ZoneInfo("America/Sao_Paulo")
@@ -287,6 +288,7 @@ def verificar(agora=None):
     agora=agora or datetime.now(TZ)
     oficial=fontes(agora)
     avisos=[a for a in avisos_disponiveis(oficial) if a.get("tipo") in PRIORIDADE and a.get("cidades") and a.get("id") and a.get("inicio") and a.get("fim") and datetime.fromisoformat(a["fim"])>agora and datetime.fromisoformat(a["inicio"])<=agora+timedelta(hours=24)]
+    avisos,_motivo_politica=_pol_oficiais(avisos,agora)
     aviso=aviso_oficial_prioritario(avisos,agora)
     if aviso:
         avisos=[aviso]+[a for a in avisos if a is not aviso]
@@ -349,8 +351,9 @@ def _verificar_modelos(agora, oficial):
                 eventos.append(dict(e,local=nome,modelos=list(MODELOS),
                                     valor=min(e["valor"],f["valor"]),evidencias=[e,f]))
     eventos.sort(key=lambda x:(-PRIORIDADE[x["tipo"]],-x["valor"],x["inicio"]))
+    eventos=_pol_modelos(eventos,agora)
     modo="dois_modelos"
-    avisos=avisos_disponiveis(oficial)
+    avisos,_=_pol_oficiais(avisos_disponiveis(oficial),agora)
     correspondentes=[a for a in avisos if any(e["local"] in a["cidades"] and e["tipo"]==a["tipo"]
                   and max(e["inicio"],a["inicio"]) < min(e["fim"],a["fim"])
                   for e in eventos)]
