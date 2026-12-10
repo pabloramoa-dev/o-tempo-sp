@@ -57,7 +57,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: .cache/mapa_ibge_sp.json
-          key: sp-ibge-municipios-v1
+          key: sp-ibge-municipios-v1  # gitleaks:allow (nome do cache do mapa IBGE, não é segredo)
       - name: Gerar edição com previsão real
         env:
           OPEN_METEO_API_KEY: ${{ secrets.OPEN_METEO_API_KEY }}
