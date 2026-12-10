@@ -15,13 +15,13 @@ def main():
     if not beats:
         raise ValueError('Roteiro de alerta vazio')
     if beats[-1]['tipo'] != 'cta':
-        fala = "Compartilhe com quem mora na região. Tem fotos ou vídeos? Envie pelo direct com sua cidade e bairro, sem se colocar em risco."
+        fala = "Comente sua cidade que a gente responde."
         beats.append(dict(tipo='cta', quem='bira' if beats[-1].get('quem')=='bia' else 'bia',
                           fala=fala, legenda=fala,
                           dados={'chamada':'COMPARTILHE','sub':rel['canal']}))
     assert beats[-1]['tipo'] == 'cta', 'Alerta sem CTA final'
     fecho = beats[-1]
-    fecho["fala"] += " Digite aqui o nome da sua cidade que eu te falo a previsão atualizada."
+    # CTA curto (10/12/2026): sem a frase longa de despedida.
     fecho["legenda"] = fecho["fala"]
     beats[-1]['dados']['chamada'] = 'COMENTE SUA CIDADE'
     for b in beats:
