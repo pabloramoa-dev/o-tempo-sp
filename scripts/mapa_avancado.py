@@ -164,6 +164,15 @@ def render_standard(brief,snap,destination):
                 partes.append("sem chuva significativa")
             first["fala"]=first["legenda"]=f"{when.capitalize()} em São Paulo: "+" e ".join(partes)+"."
             first["dados"].update(focus=[hot["nome"]],metric="temp",title="MAIOR MÁXIMA PREVISTA")
+        if when=="amanhã":
+            try:
+                from scripts import comparacao_inmet
+                amanha=dt.date.fromisoformat(str(b["date"])[:10])
+                comp=comparacao_inmet.frase(amanha-dt.timedelta(days=1),amanha)
+            except Exception as exc:
+                print("comparação com hoje:",repr(exc)); comp=""
+            if comp:
+                first["fala"]=first["legenda"]=first["fala"]+" "+comp
         if start:
             first["dados"]["title"] += f" • A PARTIR DAS {start:02d}H"
         for beat in beats[1:-1]:
