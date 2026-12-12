@@ -3,6 +3,26 @@
   "status": "partial",
   "errors": [
     {
+      "media_id": "18110405384373738",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18106815713381026",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18116883151887362",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18120195029331965",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18659391091020444",
+      "error": "HTTPError"
+    },
+    {
       "media_id": "18127611682977000",
       "error": "HTTPError"
     },
@@ -57,45 +77,9 @@
     {
       "media_id": "18093931016266809",
       "error": "HTTPError"
-    },
-    {
-      "media_id": "18099964769443065",
-      "error": "HTTPError"
-    },
-    {
-      "media_id": "18079317047773168",
-      "error": "HTTPError"
-    },
-    {
-      "media_id": "17889984699691224",
-      "error": "HTTPError"
-    },
-    {
-      "media_id": "18379781281210205",
-      "error": "HTTPError"
-    },
-    {
-      "media_id": "17872845108658990",
-      "error": "HTTPError"
-    },
-    {
-      "media_id": "18129000704293952",
-      "error": "HTTPError"
-    },
-    {
-      "media_id": "17892145887621997",
-      "error": "HTTPError"
-    },
-    {
-      "media_id": "18113670368241726",
-      "error": "HTTPError"
-    },
-    {
-      "media_id": "17957795283292681",
-      "error": "HTTPError"
     }
   ],
-  "updated_at": "2026-12-10T05:45:37.955040+00:00",
+  "updated_at": "2026-12-12T07:44:40.892755+00:00",
   "account": "otemposp",
   "comparacao_semanal_ganchos": []
 }
