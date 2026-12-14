@@ -4,8 +4,7 @@ import sys
 from pathlib import Path
 from src.otemposp.editorial import summarise
 from src.otemposp.chuva import maior_chuva
-from src.otemposp.temperatura import (graus_inteiros, agrupar_cidades_por_faixa,
-                                   frase_faixa)
+from src.otemposp.temperatura import graus_inteiros
 
 # Cada região tem uma cena e uma fala própria: não fundir zonas distintas
 # apenas por terem as mesmas temperaturas.
@@ -204,11 +203,13 @@ def pauta(brief):
         locais = [c for c in cities if c["regiao"] == chave]
         if not locais:
             raise ValueError(f"Região ausente do roteiro: {titulo}")
-        # Uma faixa é dita uma vez para todos os nomes que compartilham
-        # mínima E máxima; cada localidade continua numa linha do quadro.
-        faixas = agrupar_cidades_por_faixa(locais)
-        fala = f"{titulo}: " + " ".join(frase_faixa(g) for g in faixas)
-        beats.append(beat("resumo", fala, cidades=locais, grupos_falados=faixas,
+        # Só um nome na fala; as demais localidades continuam no quadro.
+        # Se esta região concentra a maior chuva, use o mesmo nome no resumo
+        # e no destaque de chuva, sem introduzir uma segunda localidade.
+        destaque = next((c for c in locais if chuva and c["nome"] == chuva["point"]), None)
+        destaque = destaque or max(locais, key=lambda c: c["max"])
+        fala = f"{titulo}: {destaque['nome']}, {destaque['max']} graus."
+        beats.append(beat("resumo", fala, cidades=locais, cidade_falada=destaque["nome"],
                           titulo=titulo.upper()))
     if chuva is not None:
         beats.append(beat("gancho", chuva["fala"], numero=f'{chuva["mm_fala"]} mm',

@@ -1,4 +1,4 @@
-"""Uma fala por região, temperatura agrupada apenas DENTRO da região."""
+"""Uma localidade narrada por região, mantendo todo o quadro."""
 from copy import deepcopy
 import pytest
 from scripts.produce import pauta as pauta_producao
@@ -24,7 +24,7 @@ def linhas(beats):
     return [cidade for b in resumos(beats) for cidade in b["dados"]["cidades"]]
 
 @pytest.mark.parametrize("pauta",[pauta_producao,pauta_live])
-def test_six_regions_spoken_separately_with_all_eleven_visible(pauta):
+def test_ten_regions_spoken_separately_with_all_fifteen_visible(pauta):
     pares=[(17,28),(17.6,28.9),(17.1,28.2),(17.9,28.1),
            (19,30),(19.5,30.8),(21,32),(21,32),
            (23,29),(24,30),(25,31)]
@@ -36,7 +36,7 @@ def test_six_regions_spoken_separately_with_all_eleven_visible(pauta):
     titles=[b["dados"]["titulo"] for b in chunks]
     assert titles==["ZONA NORTE","CENTRO","ZONA OESTE","ZONA LESTE","ZONA SUL","LITORAL PAULISTA","VALE DO PARAÍBA OESTE","VALE DO PARAÍBA LESTE","SERRA DA MANTIQUEIRA","VALE HISTÓRICO E BOCAINA"]
     assert [len(b["dados"]["cidades"]) for b in chunks]==[2,1,1,2,2,3,1,1,1,1]
-    assert chunks[0]["fala"]=="Zona Norte: Santana e Pirituba, de 17 a 28 graus."
+    assert chunks[0]["fala"]=="Zona Norte: Santana, 28 graus."
     assert chunks[1]["fala"].startswith("Centro: Sé, ")
     assert chunks[5]["fala"].startswith("Litoral Paulista: ")
     assert len(linhas(beats))==len(cities)==15
@@ -50,17 +50,17 @@ def test_even_same_temperatures_never_merge_different_regions(pauta):
     assert len(chunks)==10 and len(cities)==15
     assert sum(len(x["dados"]["cidades"]) for x in chunks)==15
     assert all("28 graus" in x["fala"] for x in chunks)
-    assert "Santana" in chunks[0]["fala"] and "Pirituba" in chunks[0]["fala"]
+    assert "Santana" in chunks[0]["fala"] and "Pirituba" not in chunks[0]["fala"]
     assert "Tatuapé" in chunks[3]["fala"]
     assert "Caraguatatuba" in chunks[5]["fala"]
 
 @pytest.mark.parametrize("pauta",[pauta_producao,pauta_live])
-def test_different_temperatures_remain_individual_in_each_region(pauta):
+def test_different_temperatures_remain_visible_in_each_region(pauta):
     pares=[(10+i,20+i) for i in range(11)]
     beats,_=pauta(brief_com_faixas(pares))
     chunks=resumos(beats)
     assert [len(b["dados"]["cidades"]) for b in chunks]==[2,1,1,2,2,3,1,1,1,1]
-    assert chunks[0]["fala"].count("graus")==2
+    assert chunks[0]["fala"].count("graus")==1
     assert chunks[-1]["fala"].count("graus")==1
 
 @pytest.mark.parametrize("pauta",[pauta_producao,pauta_live])
@@ -126,16 +126,27 @@ def test_helpers():
     assert graus_inteiros(17.9)==17
 
 @pytest.mark.parametrize("pauta", [pauta_producao, pauta_live])
-def test_all_names_spoken_and_equal_ranges_said_once(pauta):
+def test_only_one_name_spoken_per_region_even_if_temperatures_match(pauta):
     beats, cities = pauta(brief_com_faixas([(17, 28)] * 15))
     for b in resumos(beats):
-        assert b["fala"].count("de 17 a 28 graus") == 1
-        for c in b["dados"]["cidades"]:
-            assert c["nome"] in b["fala"]
+        assert b["fala"].count("28 graus") == 1
+        spoken = [c["nome"] for c in b["dados"]["cidades"] if c["nome"] in b["fala"]]
+        assert spoken == [b["dados"]["cidade_falada"]]
     assert len(cities) == 15
     coast = resumos(beats)[5]
     assert len(coast["dados"]["cidades"]) == 3
-    assert " e " in coast["fala"]
+    assert coast["fala"] == "Litoral Paulista: Caraguatatuba, 28 graus."
+
+
+def test_rain_reuses_the_only_spoken_city_from_its_region():
+    data = brief_com_faixas([(17, 28)] * 15)
+    wet = next(c for c in data["cards"] if c["point"] == "Pirituba")
+    wet["rain_mm"] = 14
+    beats, _ = pauta_producao(data)
+    assert resumos(beats)[0]["dados"]["cidade_falada"] == "Pirituba"
+    assert "Santana" not in resumos(beats)[0]["fala"]
+    chuva = next(b for b in beats if b["dados"].get("sub") == "MAIOR CHUVA PREVISTA")
+    assert "Pirituba" in chuva["fala"]
 
 
 def test_voice_speed_only_in_city_summaries():
