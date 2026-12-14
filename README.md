@@ -11,8 +11,9 @@ Todo Reel (06h e 18h) sai com os **dois personagens conversando**, gerado por
 
 - **06h (hoje):** Bira apresenta e a Bia acompanha. **18h (amanhã):** Bia
   apresenta e o Bira acompanha.
-- As falas se alternam entre os dois, com uma localidade narrada por região.
-  As demais continuam visíveis no quadro horizontal. O CTA fica com quem apresenta.
+- As falas se alternam entre os dois. Regiões com a mesma máxima podem
+  compartilhar a fala; todas as localidades aparecem no quadro horizontal.
+  O CTA fica com quem apresenta.
 - Quem fala ganha destaque e gesticula; o outro olha para ele. A legenda
   karaokê usa a cor de cada personagem.
 - **Áudio:** voz + trilha CC0 com ducking (a música abaixa quando alguém
@@ -44,8 +45,10 @@ da lógica do Previsão RJ sem importar dados, credenciais ou contas do Rio.
 
 - **Abertura imediata:** primeira fala com localidade e maior máxima prevista
   do conjunto coletado, sem saudação ou apresentação genérica.
-- **Roteiro enxuto:** uma localidade narrada por região, com fala 8% mais
-  rápida nesses trechos. Todas as localidades e seus valores seguem no quadro.
+- **Roteiro enxuto:** regiões com a mesma máxima exibida podem dividir o mesmo quadro,
+  citando os nomes das regiões e a temperatura uma vez. Regiões sem grupo
+  mantêm uma localidade na fala. O quadro conserva todos os nomes e valores.
+  A narração desses trechos continua 8% mais rápida.
 - **Chuva:** somente o maior acumulado previsto, após os quadros, com valor
   em milímetros quando disponível; ausência de dado não vira 0 mm.
 - **CTA:** uma única chamada de envio por Reel, no último trecho, relacionada

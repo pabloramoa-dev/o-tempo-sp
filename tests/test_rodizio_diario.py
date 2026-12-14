@@ -148,7 +148,7 @@ def test_distribuicao_equilibrada_no_catalogo_ampliado():
             assert max(valores) - min(valores) <= 1, (turno, key)
 
 
-def test_nomes_sorteados_aparecem_na_fala_e_no_quadro():
+def test_nomes_sorteados_permanecem_no_quadro_com_fala_agrupada():
     """A pauta das duas edições deve usar o rodízio em vez dos pontos âncora."""
     from scripts.produce import pauta
 
@@ -161,13 +161,10 @@ def test_nomes_sorteados_aparecem_na_fala_e_no_quadro():
         brief = dict(when=turno, cards=cards, hottest=cards[0],
                      wettest=cards[0], is_fixture=True)
         beats, exibidas = pauta(brief)
-        falas = " ".join(b["fala"] for b in beats if b["tipo"] == "resumo")
+        quadros = [b["dados"]["cidades"] for b in beats if b["tipo"] == "resumo"]
         nomes = {p["name"] for p in pontos}
+        assert len(exibidas) == len(pontos) == 15
         assert {c["nome"] for c in exibidas} == nomes
-        # Todas as 11 aparecem no quadro; a fala cita UMA localidade sorteada
-        # por região (roteiro enxuto), nunca um nome fora do rodízio.
-        grupos = {}
-        for p in pontos:
-            grupos.setdefault(sectors()[p["sector"]]["group"], set()).add(p["name"])
-        for regiao, nomes_regiao in grupos.items():
-            assert any(nome in falas for nome in nomes_regiao), (turno, regiao)
+        assert {c["nome"] for quadro in quadros for c in quadro} == nomes
+        assert sum(map(len, quadros)) == len(pontos)
+        assert all(len(quadro) <= 5 for quadro in quadros)

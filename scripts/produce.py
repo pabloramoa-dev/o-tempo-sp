@@ -4,10 +4,9 @@ import sys
 from pathlib import Path
 from src.otemposp.editorial import summarise
 from src.otemposp.chuva import maior_chuva
-from src.otemposp.temperatura import graus_inteiros
+from src.otemposp.temperatura import graus_inteiros, juntar_nomes
 
-# Cada região tem uma cena e uma fala própria: não fundir zonas distintas
-# apenas por terem as mesmas temperaturas.
+# Ordem editorial das regiões; máximas iguais podem compartilhar um quadro.
 REGIOES = [
     ("norte", "Zona Norte"), ("centro", "Centro"),
     ("oeste", "Zona Oeste"), ("leste", "Zona Leste"),
@@ -199,18 +198,36 @@ def pauta(brief):
         pico = max(cities, key=lambda c: c["max"])
         beats[0]["fala"] = f"São Paulo {when}: temperaturas entre {frio['min']} e {pico['max']} graus nos pontos acompanhados."
         beats[0]["legenda"] = beats[0]["fala"]
+    por_maxima = {}
     for chave, titulo in REGIOES:
         locais = [c for c in cities if c["regiao"] == chave]
         if not locais:
             raise ValueError(f"Região ausente do roteiro: {titulo}")
-        # Só um nome na fala; as demais localidades continuam no quadro.
-        # Se esta região concentra a maior chuva, use o mesmo nome no resumo
-        # e no destaque de chuva, sem introduzir uma segunda localidade.
-        destaque = next((c for c in locais if chuva and c["nome"] == chuva["point"]), None)
-        destaque = destaque or max(locais, key=lambda c: c["max"])
-        fala = f"{titulo}: {destaque['nome']}, {destaque['max']} graus."
-        beats.append(beat("resumo", fala, cidades=locais, cidade_falada=destaque["nome"],
-                          titulo=titulo.upper()))
+        maxima = max(c["max"] for c in locais)
+        por_maxima.setdefault(maxima, []).append((titulo, locais))
+
+    for maxima, regioes in por_maxima.items():
+        # Até cinco linhas no quadro atual, sem apagar nenhuma localidade.
+        # Compara a máxima exibida, não a mínima ou o destaque de chuva.
+        quadros = []
+        for titulo, locais in regioes:
+            if not quadros or sum(len(linhas) for _, linhas in quadros[-1]) + len(locais) > 5:
+                quadros.append([])
+            quadros[-1].append((titulo, locais))
+        for grupo in quadros:
+            if len(grupo) > 1:
+                nomes = [titulo for titulo, _ in grupo]
+                fala = f"{juntar_nomes(nomes)}: máxima de {maxima} graus."
+                beats.append(beat("resumo", fala,
+                                  cidades=[c for _, locais in grupo for c in locais],
+                                  regioes=nomes, titulo="MÁXIMAS POR REGIÃO"))
+                continue
+            titulo, locais = grupo[0]
+            destaque = next((c for c in locais if chuva and c["nome"] == chuva["point"]), None)
+            destaque = destaque or max(locais, key=lambda c: c["max"])
+            fala = f"{titulo}: {destaque['nome']}, {destaque['max']} graus."
+            beats.append(beat("resumo", fala, cidades=locais, cidade_falada=destaque["nome"],
+                              regioes=[titulo], titulo=titulo.upper()))
     if chuva is not None:
         beats.append(beat("gancho", chuva["fala"], numero=f'{chuva["mm_fala"]} mm',
                           sub="MAIOR CHUVA PREVISTA", local=chuva["point"]))

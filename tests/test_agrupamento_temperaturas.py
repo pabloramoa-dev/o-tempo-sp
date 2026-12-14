@@ -1,4 +1,4 @@
-"""Uma localidade narrada por região, mantendo todo o quadro."""
+"""Máximas regionais agrupadas na fala, mantendo todo o quadro."""
 from copy import deepcopy
 import pytest
 from scripts.produce import pauta as pauta_producao
@@ -23,45 +23,67 @@ def resumos(beats):
 def linhas(beats):
     return [cidade for b in resumos(beats) for cidade in b["dados"]["cidades"]]
 
-@pytest.mark.parametrize("pauta",[pauta_producao,pauta_live])
-def test_ten_regions_spoken_separately_with_all_fifteen_visible(pauta):
-    pares=[(17,28),(17.6,28.9),(17.1,28.2),(17.9,28.1),
-           (19,30),(19.5,30.8),(21,32),(21,32),
-           (23,29),(24,30),(25,31)]
-    data=brief_com_faixas(pares)
-    old=deepcopy(data["cards"])
-    beats,cities=pauta(data)
-    chunks=resumos(beats)
-    assert len(chunks)==10
-    titles=[b["dados"]["titulo"] for b in chunks]
-    assert titles==["ZONA NORTE","CENTRO","ZONA OESTE","ZONA LESTE","ZONA SUL","LITORAL PAULISTA","VALE DO PARAÍBA OESTE","VALE DO PARAÍBA LESTE","SERRA DA MANTIQUEIRA","VALE HISTÓRICO E BOCAINA"]
-    assert [len(b["dados"]["cidades"]) for b in chunks]==[2,1,1,2,2,3,1,1,1,1]
-    assert chunks[0]["fala"]=="Zona Norte: Santana, 28 graus."
-    assert chunks[1]["fala"].startswith("Centro: Sé, ")
-    assert chunks[5]["fala"].startswith("Litoral Paulista: ")
-    assert len(linhas(beats))==len(cities)==15
-    assert {x["nome"] for x in linhas(beats)}=={x["point"] for x in old}
-    assert data["cards"]==old
+REGION_LABELS = [
+    "Zona Norte", "Centro", "Zona Oeste", "Zona Leste", "Zona Sul",
+    "Litoral Paulista", "Vale do Paraíba Oeste", "Vale do Paraíba Leste",
+    "Serra da Mantiqueira", "Vale Histórico e Bocaina",
+]
 
-@pytest.mark.parametrize("pauta",[pauta_producao,pauta_live])
-def test_even_same_temperatures_never_merge_different_regions(pauta):
-    beats,cities=pauta(brief_com_faixas([(17,28)]*11))
-    chunks=resumos(beats)
-    assert len(chunks)==10 and len(cities)==15
-    assert sum(len(x["dados"]["cidades"]) for x in chunks)==15
-    assert all("28 graus" in x["fala"] for x in chunks)
-    assert "Santana" in chunks[0]["fala"] and "Pirituba" not in chunks[0]["fala"]
-    assert "Tatuapé" in chunks[3]["fala"]
-    assert "Caraguatatuba" in chunks[5]["fala"]
 
-@pytest.mark.parametrize("pauta",[pauta_producao,pauta_live])
-def test_different_temperatures_remain_visible_in_each_region(pauta):
-    pares=[(10+i,20+i) for i in range(11)]
-    beats,_=pauta(brief_com_faixas(pares))
-    chunks=resumos(beats)
-    assert [len(b["dados"]["cidades"]) for b in chunks]==[2,1,1,2,2,3,1,1,1,1]
-    assert chunks[0]["fala"].count("graus")==1
-    assert chunks[-1]["fala"].count("graus")==1
+def regioes_com_maximas(*maximas):
+    from scripts.produce import REGIOES
+    por_regiao = dict(zip((chave for chave, _ in REGIOES), maximas, strict=True))
+    pares = [(10 + i, por_regiao[sectors()[p["sector"]]["group"]])
+             for i, p in enumerate(locations(1))]
+    return brief_com_faixas(pares)
+
+
+@pytest.mark.parametrize("pauta", [pauta_producao, pauta_live])
+@pytest.mark.parametrize("quando", ["hoje", "amanhã"])
+def test_equal_displayed_maxima_pair_nonadjacent_regions(pauta, quando):
+    data = regioes_com_maximas(28.1, 29, 30, 28.9, 31, 32, 33, 34, 35, 36)
+    data["when"] = quando
+    old = deepcopy(data["cards"])
+    beats, cities = pauta(data)
+    chunks = resumos(beats)
+    assert len(chunks) == 9
+    b = chunks[0]
+    assert b["fala"] == b["legenda"] == "Zona Norte e Zona Leste: máxima de 28 graus."
+    assert b["dados"]["regioes"] == ["Zona Norte", "Zona Leste"]
+    assert len(b["dados"]["cidades"]) == 4
+    assert len({x["min"] for x in b["dados"]["cidades"]}) > 1
+    assert all(x["nome"] not in b["fala"] for x in b["dados"]["cidades"])
+    assert sorted(linhas(beats), key=lambda c: c["nome"]) == sorted(cities, key=lambda c: c["nome"])
+    assert len(cities) == 15 and {x["nome"] for x in cities} == {x["point"] for x in old}
+    assert data["cards"] == old
+
+
+@pytest.mark.parametrize("pauta", [pauta_producao, pauta_live])
+def test_all_equal_keeps_four_readable_boards(pauta):
+    beats, cities = pauta(regioes_com_maximas(*([28] * 10)))
+    chunks = resumos(beats)
+    assert len(chunks) == 4 and len(cities) == 15
+    assert [reg for b in chunks for reg in b["dados"]["regioes"]] == REGION_LABELS
+    assert [len(b["dados"]["cidades"]) for b in chunks] == [4, 4, 5, 2]
+    assert all(b["fala"].count("28 graus") == 1 for b in chunks)
+    assert all(c["nome"] not in b["fala"] for b in chunks for c in b["dados"]["cidades"])
+    from hyperframes.compor import cena_quadro
+    html = cena_quadro({"ceu": "sol", "dur": 30}, {"id": "s0-quadro", "batidas": [0]}, [chunks[2]])
+    assert 'class="qd-painel qd-compacto"' in html
+    assert all(f'data-cidade="{c["nome"]}"' in html for c in chunks[2]["dados"]["cidades"])
+    assert html.count("28°") == 5
+
+
+@pytest.mark.parametrize("pauta", [pauta_producao, pauta_live])
+def test_distinct_maxima_keep_one_city_narrated_per_region(pauta):
+    beats, _ = pauta(regioes_com_maximas(*range(25, 35)))
+    chunks = resumos(beats)
+    assert [b["dados"]["regioes"][0] for b in chunks] == REGION_LABELS
+    assert [len(b["dados"]["cidades"]) for b in chunks] == [2, 1, 1, 2, 2, 3, 1, 1, 1, 1]
+    for b in chunks:
+        assert b["fala"].count("graus") == 1
+        assert [c["nome"] for c in b["dados"]["cidades"] if c["nome"] in b["fala"]] == [b["dados"]["cidade_falada"]]
+
 
 @pytest.mark.parametrize("pauta",[pauta_producao,pauta_live])
 def test_missing_coast_blocks_video_instead_of_publishing_partial(pauta):
@@ -125,28 +147,28 @@ def test_helpers():
     assert frase_faixa(g[0])=="Sé e Pirituba, de 17 a 28 graus."
     assert graus_inteiros(17.9)==17
 
-@pytest.mark.parametrize("pauta", [pauta_producao, pauta_live])
-def test_only_one_name_spoken_per_region_even_if_temperatures_match(pauta):
-    beats, cities = pauta(brief_com_faixas([(17, 28)] * 15))
-    for b in resumos(beats):
-        assert b["fala"].count("28 graus") == 1
-        spoken = [c["nome"] for c in b["dados"]["cidades"] if c["nome"] in b["fala"]]
-        assert spoken == [b["dados"]["cidade_falada"]]
-    assert len(cities) == 15
-    coast = resumos(beats)[5]
-    assert len(coast["dados"]["cidades"]) == 3
-    assert coast["fala"] == "Litoral Paulista: Caraguatatuba, 28 graus."
-
-
-def test_rain_reuses_the_only_spoken_city_from_its_region():
-    data = brief_com_faixas([(17, 28)] * 15)
+def test_group_capacity_leaves_singleton_and_rain_keeps_own_highlight():
+    data = regioes_com_maximas(28, 29, 28, 28, 28, 31, 32, 33, 34, 35)
     wet = next(c for c in data["cards"] if c["point"] == "Pirituba")
-    wet["rain_mm"] = 14
+    wet.update(rain_mm=14, max_c=26)
     beats, _ = pauta_producao(data)
-    assert resumos(beats)[0]["dados"]["cidade_falada"] == "Pirituba"
-    assert "Santana" not in resumos(beats)[0]["fala"]
+    chunks = resumos(beats)
+    assert chunks[0]["fala"] == "Zona Norte, Zona Oeste e Zona Leste: máxima de 28 graus."
+    assert chunks[1]["dados"]["regioes"] == ["Zona Sul"]
+    assert chunks[1]["dados"]["cidade_falada"] in chunks[1]["fala"]
+    assert any(c["nome"] == "Pirituba" and c["max"] == 26 for c in chunks[0]["dados"]["cidades"])
     chuva = next(b for b in beats if b["dados"].get("sub") == "MAIOR CHUVA PREVISTA")
     assert "Pirituba" in chuva["fala"]
+
+
+def test_heavy_rain_still_opens_grouped_bulletin():
+    data = regioes_com_maximas(*([28] * 10))
+    data["cards"][0]["rain_mm"] = 61
+    beats, _ = pauta_producao(data)
+    assert "61 milímetros" in beats[0]["fala"]
+    assert "alagamentos" in beats[0]["fala"]
+    assert len(resumos(beats)) == 4
+
 
 
 def test_voice_speed_only_in_city_summaries():

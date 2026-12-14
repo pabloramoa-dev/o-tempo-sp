@@ -8,7 +8,7 @@ mesmo de antes; o outro personagem entra na conversa:
   - 18h (amanhã):  Bia apresenta, Bira acompanha
 
 Roteiro: a mesma pauta de produção (scripts/produce.pauta) com as falas
-alternadas entre os dois — uma localidade narrada por região, com as demais no quadro.
+alternadas entre os dois, agrupando regiões com a mesma máxima quando possível.
 Quadro horizontal de cidades como no RJ, com enumeração 8% mais ágil. Abre com uma saudação curta, o CTA fica com quem apresenta e quem
 acompanha se despede no fim.
 
