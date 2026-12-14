@@ -199,12 +199,21 @@ def data_extenso(iso):
 
 
 # ---------------------------------------------------------------- narração ---
+def fator_velocidade(batida):
+    """Enumeração de cidades 8% mais ágil, preservando a voz e os alertas."""
+    if batida.get("plantao_alerta"):
+        return 0.90
+    return 1.08 if batida.get("tipo") == "resumo" else 1.0
+
+
 def narrar(batidas, personagem, work):
     preset = PRESETS[personagem]
     raw = work / 'raw.wav'
     (work / 'roteiro.txt').write_text('\n'.join(b['fala'] for b in batidas), encoding='utf-8')
+    (work / 'velocidades.json').write_text(json.dumps([preset['speed'] * fator_velocidade(b) for b in batidas]))
     run([sys.executable, '-m', PACKAGE + '.kokoro', work / 'roteiro.txt',
          '--voz', preset['voice'], '--speed', preset['speed'], '--gap', preset['gap'],
+         '--speeds-json', work / 'velocidades.json',
          '--out', raw, '--seg-json', work / 'segs.json'], cwd=RAIZ)
     return json.loads((work / 'segs.json').read_text())
 

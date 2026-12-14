@@ -8,8 +8,8 @@ mesmo de antes; o outro personagem entra na conversa:
   - 18h (amanhã):  Bia apresenta, Bira acompanha
 
 Roteiro: a mesma pauta de produção (scripts/produce.pauta) com as falas
-alternadas entre os dois — uma localidade falada por região, todas as 11 no
-quadro. Abre com uma saudação curta, o CTA fica com quem apresenta e quem
+alternadas entre os dois — todas as localidades narradas, agrupando mínimas e máximas iguais por região.
+Quadro horizontal de cidades como no RJ, com enumeração 8% mais ágil. Abre com uma saudação curta, o CTA fica com quem apresenta e quem
 acompanha se despede no fim.
 
 Recursos (todos gratuitos, em hyperframes/assets/dupla/):
@@ -121,7 +121,7 @@ def narrar_dupla(bat, falante, work):
     blocos, segs, t = [], [], 0.0
     for i, (b, quem) in enumerate(zip(bat, falante)):
         pr = PRESETS[quem]
-        s, sr = k.create(KK.normalizar_horario_para_voz(b['fala']), voice=KK.estilo(k, pr['voice']), speed=pr['speed'] * (0.90 if b.get('plantao_alerta') else 1.0), lang='pt-br')
+        s, sr = k.create(KK.normalizar_horario_para_voz(b['fala']), voice=KK.estilo(k, pr['voice']), speed=pr['speed'] * HF.fator_velocidade(b), lang='pt-br')
         s = KK.resample_44100(np.asarray(s, dtype=np.float32), sr)
         prox = falante[i + 1] if i + 1 < len(bat) else quem
         gap = GAP_TROCA if prox != quem else GAP_MESMO

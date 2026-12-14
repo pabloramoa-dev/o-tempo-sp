@@ -11,9 +11,10 @@ Todo Reel (06h e 18h) sai com os **dois personagens conversando**, gerado por
 
 - **06h (hoje):** Bira apresenta e a Bia acompanha. **18h (amanhã):** Bia
   apresenta e o Bira acompanha.
-- As falas se alternam entre os dois: uma localidade falada por região e
-  todas as 11 escritas no quadro. O CTA fica com quem apresenta e quem
-  acompanha se despede.
+- As falas se alternam entre os dois, citando todas as localidades do dia.
+  Cidades com a mesma mínima e máxima inteiras dentro da região são agrupadas
+  numa frase: “Cidade A, Cidade B e Cidade C, de 17 a 28 graus”.
+  O CTA fica com quem apresenta.
 - Quem fala ganha destaque e gesticula; o outro olha para ele. A legenda
   karaokê usa a cor de cada personagem.
 - **Áudio:** voz + trilha CC0 com ducking (a música abaixa quando alguém
@@ -45,8 +46,9 @@ da lógica do Previsão RJ sem importar dados, credenciais ou contas do Rio.
 
 - **Abertura imediata:** primeira fala com localidade e maior máxima prevista
   do conjunto coletado, sem saudação ou apresentação genérica.
-- **Roteiro enxuto:** uma fala sobre o destaque de cada uma das seis regiões;
-  todas as 11 localidades e seus números permanecem no quadro.
+- **Roteiro enxuto:** todas as localidades narradas, com temperaturas iguais
+  agrupadas por região e enumeração 8% mais rápida. As linhas do quadro
+  mantêm os nomes e os valores individuais.
 - **Chuva:** somente o maior acumulado previsto, após os quadros, com valor
   em milímetros quando disponível; ausência de dado não vira 0 mm.
 - **CTA:** uma única chamada de envio por Reel, no último trecho, relacionada
@@ -110,3 +112,13 @@ Limites do plantão: precipitação de 20 mm/h, 30 mm/3h, 50 mm/24h; rajadas de 
 Se houver risco corroborado, ou aviso oficial válido para a área consultada, o workflow pode renderizar um Reel com o estúdio e as vozes originais do próprio canal e encaminhar Reel e Story à Meta, com recibos separados para não duplicar. Sem risco ou com validação incompleta, não publica. Para verificar manualmente sem postar, use **Run workflow** com `dry_run=true` (padrão); `dry_run=false` autoriza o mesmo fluxo de publicação, somente quando a validação tiver aprovado o alerta. Alterações no GitHub fazem apenas consulta e não publicam.
 
 Relatórios, recibos e MP4 de cada execução ficam no artifact da execução por 3 dias. O histórico de publicações confirmadas fica em `data/alertas_14h_publicados.json`.
+
+## Quadro diário de cidades (14/12/2026)
+
+Os boletins de 06h e 18h usam o quadro horizontal no estilo do Previsão RJ,
+sem mapa. O workflow fixa `SP_VISUAL: classico`, desconsiderando a antiga
+variável de mapas, e a execução local também adota esse padrão.
+A seleção diária continua incluindo os 15 pontos da capital, litoral,
+Vale do Paraíba, Mantiqueira e Vale Histórico/Bocaina, em 10 regiões.
+A aceleração é aplicada apenas às batidas de cidades, tanto em dupla quanto
+no modo solo; gancho, alertas e CTA mantêm seu ritmo.

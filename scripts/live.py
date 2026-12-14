@@ -14,7 +14,7 @@ def pauta(brief):
 
 def run(when):
     advanced=(os.environ.get("SP_FORMATO","dupla").strip().lower()!="solo"
-              and os.environ.get("SP_VISUAL","mapas").strip().lower()!="classico")
+              and os.environ.get("SP_VISUAL","classico").strip().lower()!="classico")
     if advanced:
         from scripts import mapa_avancado
         snap=mapa_avancado.collect(int(when=="amanhã"))

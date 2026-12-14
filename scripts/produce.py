@@ -204,13 +204,10 @@ def pauta(brief):
         locais = [c for c in cities if c["regiao"] == chave]
         if not locais:
             raise ValueError(f"Região ausente do roteiro: {titulo}")
-        # Agrupar temperaturas repetidas só DENTRO da região; todos os
-        # nomes continuam aparecendo em linhas individuais.
-        # Todas as localidades seguem visíveis; uma fala curta por região.
-        # A região continua independente das demais e usa dado da sua localidade.
+        # Uma faixa é dita uma vez para todos os nomes que compartilham
+        # mínima E máxima; cada localidade continua numa linha do quadro.
         faixas = agrupar_cidades_por_faixa(locais)
-        pico = max(locais, key=lambda item: item["max"])
-        fala = f"{titulo}: {pico['nome']}, {pico['max']} graus."
+        fala = f"{titulo}: " + " ".join(frase_faixa(g) for g in faixas)
         beats.append(beat("resumo", fala, cidades=locais, grupos_falados=faixas,
                           titulo=titulo.upper()))
     if chuva is not None:

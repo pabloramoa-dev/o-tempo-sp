@@ -27,6 +27,7 @@ Modelo (cacheado em $OTEMPOSP_KOKORO_DIR ou ~/.cache/otemposp_kokoro):
   kokoro-v1.0.onnx  +  voices-v1.0.bin
 """
 import argparse, json, os, subprocess, sys, wave
+from pathlib import Path
 import time
 import re
 import numpy as np
@@ -144,6 +145,7 @@ def main():
     ap.add_argument("roteiro", help="txt: uma batida de narração por linha")
     ap.add_argument("--voz", default="pm_alex", help="voz Kokoro simples ou mistura ponderada igual ao RJ")
     ap.add_argument("--speed", type=float, default=1.0)
+    ap.add_argument("--speeds-json", help="Lista opcional de velocidades por batida")
     ap.add_argument("--gap", type=float, default=0.35, help="silêncio entre batidas (s)")
     ap.add_argument("--out", default="narracao.wav")
     ap.add_argument("--seg-json", default=None, help="grava boundaries p/ a timeline")
@@ -159,12 +161,15 @@ def main():
     k = Kokoro(onnx, vozes)
 
     linhas = [l.strip() for l in open(a.roteiro, encoding="utf-8") if l.strip()]
+    speeds = json.loads(Path(a.speeds_json).read_text()) if a.speeds_json else [a.speed] * len(linhas)
+    if len(speeds) != len(linhas) or any(not isinstance(v, (int, float)) or not 0.5 <= v <= 2 for v in speeds):
+        raise ValueError("Velocidades inválidas ou incompatíveis com as batidas")
     gap = np.zeros(int(a.gap * SR), dtype=np.float32)
     buf = []
     segs = []
     t = 0.0
     for i, txt in enumerate(linhas):
-        s, sr = k.create(normalizar_horario_para_voz(txt), voice=estilo(k, a.voz), speed=a.speed, lang="pt-br")
+        s, sr = k.create(normalizar_horario_para_voz(txt), voice=estilo(k, a.voz), speed=speeds[i], lang="pt-br")
         s = resample_44100(np.asarray(s, dtype=np.float32), sr)
         ini = t
         buf.append(s); buf.append(gap)

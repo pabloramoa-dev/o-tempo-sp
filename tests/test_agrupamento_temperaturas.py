@@ -36,7 +36,7 @@ def test_six_regions_spoken_separately_with_all_eleven_visible(pauta):
     titles=[b["dados"]["titulo"] for b in chunks]
     assert titles==["ZONA NORTE","CENTRO","ZONA OESTE","ZONA LESTE","ZONA SUL","LITORAL PAULISTA","VALE DO PARAÍBA OESTE","VALE DO PARAÍBA LESTE","SERRA DA MANTIQUEIRA","VALE HISTÓRICO E BOCAINA"]
     assert [len(b["dados"]["cidades"]) for b in chunks]==[2,1,1,2,2,3,1,1,1,1]
-    assert chunks[0]["fala"]=="Zona Norte: Santana, 28 graus."
+    assert chunks[0]["fala"]=="Zona Norte: Santana e Pirituba, de 17 a 28 graus."
     assert chunks[1]["fala"].startswith("Centro: Sé, ")
     assert chunks[5]["fala"].startswith("Litoral Paulista: ")
     assert len(linhas(beats))==len(cities)==15
@@ -50,7 +50,7 @@ def test_even_same_temperatures_never_merge_different_regions(pauta):
     assert len(chunks)==10 and len(cities)==15
     assert sum(len(x["dados"]["cidades"]) for x in chunks)==15
     assert all("28 graus" in x["fala"] for x in chunks)
-    assert "Santana" in chunks[0]["fala"] and "Pirituba" not in chunks[0]["fala"]
+    assert "Santana" in chunks[0]["fala"] and "Pirituba" in chunks[0]["fala"]
     assert "Tatuapé" in chunks[3]["fala"]
     assert "Caraguatatuba" in chunks[5]["fala"]
 
@@ -60,7 +60,7 @@ def test_different_temperatures_remain_individual_in_each_region(pauta):
     beats,_=pauta(brief_com_faixas(pares))
     chunks=resumos(beats)
     assert [len(b["dados"]["cidades"]) for b in chunks]==[2,1,1,2,2,3,1,1,1,1]
-    assert chunks[0]["fala"].count("graus")==1
+    assert chunks[0]["fala"].count("graus")==2
     assert chunks[-1]["fala"].count("graus")==1
 
 @pytest.mark.parametrize("pauta",[pauta_producao,pauta_live])
@@ -124,3 +124,49 @@ def test_helpers():
                                   dict(nome="Pirituba",min=17.1,max=28.3)])
     assert frase_faixa(g[0])=="Sé e Pirituba, de 17 a 28 graus."
     assert graus_inteiros(17.9)==17
+
+@pytest.mark.parametrize("pauta", [pauta_producao, pauta_live])
+def test_all_names_spoken_and_equal_ranges_said_once(pauta):
+    beats, cities = pauta(brief_com_faixas([(17, 28)] * 15))
+    for b in resumos(beats):
+        assert b["fala"].count("de 17 a 28 graus") == 1
+        for c in b["dados"]["cidades"]:
+            assert c["nome"] in b["fala"]
+    assert len(cities) == 15
+    coast = resumos(beats)[5]
+    assert len(coast["dados"]["cidades"]) == 3
+    assert " e " in coast["fala"]
+
+
+def test_voice_speed_only_in_city_summaries():
+    from hyperframes.gerar_hf import fator_velocidade
+    assert fator_velocidade({"tipo": "resumo"}) == 1.08
+    for tipo in ("gancho", "alerta", "cta"):
+        assert fator_velocidade({"tipo": tipo}) == 1.0
+    assert fator_velocidade({"tipo": "resumo", "plantao_alerta": True}) == 0.90
+
+
+def test_daily_default_uses_classic_collector(monkeypatch):
+    from scripts import live
+    monkeypatch.delenv("SP_VISUAL", raising=False)
+    monkeypatch.delenv("SP_FORMATO", raising=False)
+    def classic(day):
+        assert day == 1
+        raise RuntimeError("classic collector selected")
+    monkeypatch.setattr(live, "collect", classic)
+    with pytest.raises(RuntimeError, match="classic collector selected"):
+        live.run("amanhã")
+
+
+def test_solo_passes_city_speeds_to_synthesizer(tmp_path, monkeypatch):
+    import json
+    from hyperframes import gerar_hf as hf
+    beats = [{"tipo": "gancho", "fala": "Calor."},
+             {"tipo": "resumo", "fala": "Cidade A e Cidade B, de 17 a 28 graus."},
+             {"tipo": "cta", "fala": "Siga."}]
+    def fake_run(command, **kwargs):
+        speeds_path = command[command.index("--speeds-json") + 1]
+        assert json.loads(speeds_path.read_text()) == pytest.approx([1.04, 1.04 * 1.08, 1.04])
+        (tmp_path / "segs.json").write_text("[]")
+    monkeypatch.setattr(hf, "run", fake_run)
+    hf.narrar(beats, "bira", tmp_path)
