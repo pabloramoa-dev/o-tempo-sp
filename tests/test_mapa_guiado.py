@@ -81,3 +81,29 @@ def test_comparacao_janela_incompleta(monkeypatch):
               "precipitation_gfs_seamless": [None] * 24}
     monkeypatch.setattr(MG, "get_json", lambda *a, **kw: {"hourly": hourly})
     assert MG.comparacao(-23, -46, "2026-12-05", 18) == {"icon_seamless": 6.0}
+
+
+def test_preparacao_com_geometria_e_painel(monkeypatch):
+    from shapely.geometry import box
+    from src.otemposp.geo import locations
+    import json
+    monkeypatch.setenv("SP_MAPA", "1")
+    g = box(-54, -26, -44, -19)
+    monkeypatch.setattr(MG, "malha_municipal", lambda: ([], "fixture"))
+    monkeypatch.setattr(MG, "regioes_editoriais",
+                        lambda feats: ({k: g for k, _ in MG.REGIOES}, g, g, []))
+    brief = dict(_brief(), is_fixture=True)
+    monkeypatch.setattr(MG, "comparacao", lambda *a: (_ for _ in ()).throw(AssertionError("rede em fixture")))
+    mapa = MG.preparar(brief)
+    assert mapa and mapa["ativo"]
+    assert not MG.pronto()
+    mapa = json.loads(json.dumps(mapa))
+    with MG.usar_estado(mapa["estado"]):
+        assert MG.pronto()
+        local = mapa["maior_chuva"]["ponto"]
+        assert "ch-painel" in MG.chuva_html({"sub": "MAIOR CHUVA PREVISTA", "local": local})
+        c = brief["cards"][0]
+        from src.otemposp.geo import sectors
+        cidade = {"regiao": sectors()[c["sector"]]["group"], "nome": c["point"], "max": 28}
+        assert "mg-box" in MG.quadro_html({"dados": {"cidades": [cidade], "cidade_falada": cidade["nome"]}})
+    assert not MG.pronto()
