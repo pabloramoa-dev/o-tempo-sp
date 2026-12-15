@@ -235,15 +235,15 @@ def preparar(brief) -> dict | None:
         points = [dict(name=c["point"], sector=c["sector"], latitude=cat[c["point"]]["latitude"],
                        longitude=cat[c["point"]]["longitude"], rain_mm=c.get("rain_mm")) for c in cards]
         feats, fonte = malha_municipal()
-        geoms, capital, estado, avisos = regioes_editoriais(feats)
+        geoms, capital, geom_estado, avisos = regioes_editoriais(feats)
         for p in points:
             grupo = conf[p["sector"]]["group"]
             if not geoms[grupo].buffer(0.01).covers(Point(p["longitude"], p["latitude"])):
                 avisos.append(f"ponto {p['name']} fora do desenho da região {grupo}")
         estado.update(
             paths={k: svg_path(g, 0.0012 if k in CAPITAL else 0.004) for k, g in geoms.items()},
-            estado=svg_path(estado, 0.01), estado_detalhe=svg_path(estado, 0.006),
-            vistas={"estado": caixa([estado], pad=0.03), "estado_nat": caixa([estado], pad=0.02, aspecto=None),
+            estado=svg_path(geom_estado, 0.01), estado_detalhe=svg_path(geom_estado, 0.006),
+            vistas={"estado": caixa([geom_estado], pad=0.03), "estado_nat": caixa([geom_estado], pad=0.02, aspecto=None),
                     "capital": caixa([capital], pad=0.06),
                     "litoral": caixa([geoms["litoral"], capital], pad=0.04),
                     "interior": caixa([geoms[k] for k in INTERIOR], pad=0.08)},
