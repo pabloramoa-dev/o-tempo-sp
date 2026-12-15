@@ -343,6 +343,11 @@ def cena_abertura(p, cena, bat):
 def cena_numero(p, cena, bat):
     b = bat[cena["batidas"][0]]
     d = b["dados"]
+    if p.get("mapa"):
+        from src.otemposp import mapa_guiado
+        painel = mapa_guiado.chuva_html(d)
+        if painel:
+            return _scene(cena, p, "#0c2031", painel)
     num = str(d.get("numero", ""))
     digitos = "".join(ch for ch in num if ch.isdigit() or ch in ",.-")
     sufixo = num[len(digitos):] if num.startswith(digitos) else ""
@@ -390,7 +395,11 @@ def cena_quadro(p, cena, bat):
         return f"{v:.{decimals}f}".replace(".", ",") + unit
     linhas = []
     volumes = []
-    compacto = len(cidades) > 4
+    painel_mapa = ""
+    if p.get("mapa"):
+        from src.otemposp import mapa_guiado
+        painel_mapa = mapa_guiado.quadro_html(res)
+    compacto = len(cidades) > 4 or bool(painel_mapa)
     for indice, c in enumerate(cidades):
         # Cada volume tem coordenadas fixas no painel, sem reflow de texto.
         volume = metric(c, "chuva_mm", " mm", decimals=1)
@@ -416,7 +425,7 @@ def cena_quadro(p, cena, bat):
   <svg class="qd-chuva-sobreposta" viewBox="0 0 992 700" width="992" height="700" xmlns="http://www.w3.org/2000/svg" aria-label="Volume de chuva em milímetros">{"".join(volumes)}</svg>
   <div class="qd-dicas" data-qa-bounds="true">{esc(" · ".join(p.get("dicas_praticas", [])))}</div>
  </div>'''
-    return _scene(cena, p, NAVY2, miolo)
+    return _scene(cena, p, NAVY2, miolo + painel_mapa)
 
 
 def cena_alerta(p, cena, bat):
@@ -507,6 +516,18 @@ def legenda_html(p):
 
 # ------------------------------------------------------------- página ---
 def compor(p):
+    if p.get("mapa"):
+        try:
+            from src.otemposp import mapa_guiado
+            with mapa_guiado.usar_estado(p["mapa"]["estado"]):
+                return _compor(p)
+        except Exception as exc:
+            print("Mapa: composição desativada:", type(exc).__name__, exc)
+            p["mapa"] = None
+    return _compor(p)
+
+
+def _compor(p):
     dur = p["dur"]
     bat = p["batidas"]
     cenas = p["cenas"]
@@ -523,6 +544,11 @@ def compor(p):
     capa_estilo = ' style="background:linear-gradient(180deg,#8b101e,#b91c1c,#460b14)"' if alerta else ''
     data_curta = f'{p["data_ext"].split(",")[0][:3]} {d}/{m}'
     cenas_html = "".join(FAB[c["tipo"]](p, c, bat) for c in cenas)
+    if p.get("mapa"):
+        from src.otemposp import mapa_guiado
+        css_mapa, js_mapa = mapa_guiado.CSS, mapa_guiado.JS
+    else:
+        css_mapa = js_mapa = ""
     # O botão de seguir deve aparecer no CTA, mesmo quando uma cena
     # meteorológica (chuva) encerrar o vídeo depois dele.
     cta_index = next((i for i, c in enumerate(cenas) if c["tipo"] == "cta"), None)
@@ -683,7 +709,7 @@ html, body {{ width: 1080px; height: 1920px; overflow: hidden; background: {NAVY
 #vinheta {{ position: absolute; inset: 0; z-index: 910; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.42) 100%); }}
 #glitch {{ position: absolute; inset: 0; z-index: 915; opacity: 0; pointer-events: none; mix-blend-mode: screen; background-image: repeating-linear-gradient(0deg, rgba(255,0,60,0.55) 0 14px, rgba(0,0,0,0) 14px 46px, rgba(0,220,255,0.5) 46px 58px, rgba(0,0,0,0) 58px 120px); }}
 #flash {{ position: absolute; inset: 0; z-index: 920; background-color: #ffffff; opacity: 0; pointer-events: none; }}
-</style>
+{css_mapa}</style>
 </head>
 <body>
 <div id="root" data-composition-id="main" data-start="0" data-duration="{dur}" data-width="{W}" data-height="{H}">
@@ -1019,6 +1045,7 @@ html, body {{ width: 1080px; height: 1920px; overflow: hidden; background: {NAVY
     tl.set("#grao", {{ x: ((gk * 37) % 40) - 20, y: ((gk * 53) % 40) - 20 }}, gk / 12);
   }}
 
+{js_mapa}
   window.__timelines["main"] = tl;
 }})();
 </script>
