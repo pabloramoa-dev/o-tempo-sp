@@ -239,7 +239,7 @@ def pauta(brief):
                           local=f"{n} LOCAIS MONITORADOS"))
     # Depois da informação útil, apenas um convite de compartilhamento.
     destino = chuva["point"] if chuva else hot["point"]
-    chamada = "Qual é a sua região? Comente para receber a previsão atualizada. Siga O Tempo SP e envie para quem mora em São Paulo."
+    chamada = "Comente a sua cidade para receber a previsão atualizada. Siga O Tempo SP e envie para quem mora em São Paulo."
     beats.append(beat("cta", chamada, chamada="COMENTE SUA CIDADE",
                       sub=f"@otemposp • {destino}"))
     return beats,cities

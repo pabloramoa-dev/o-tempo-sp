@@ -27,7 +27,7 @@ def test_only_highest_rain_closes_video(pauta):
     assert beats[-2]["dados"]["local"] == "Tatuapé"
     assert beats[-1]["tipo"] == "cta"
     assert len([b for b in beats if b["tipo"] == "cta"]) == 1
-    assert beats[-1]["fala"] == "Qual é a sua região? Comente para receber a previsão atualizada. Siga O Tempo SP e envie para quem mora em São Paulo."
+    assert beats[-1]["fala"] == "Comente a sua cidade para receber a previsão atualizada. Siga O Tempo SP e envie para quem mora em São Paulo."
     assert "Tatuapé" in beats[-1]["dados"]["sub"]
     assert data == prev
     assert len(cities) == 15
@@ -37,6 +37,9 @@ def test_only_highest_rain_closes_video(pauta):
 def test_dry_forecast_closes_with_zero_mm_in_voice_and_screen(pauta, quando):
     beats, _ = pauta(brief([0]*11,quando))
     assert beats[-1]["tipo"] == "cta"
+    assert beats[-1]["fala"] == beats[-1]["legenda"]
+    assert beats[-1]["fala"].startswith("Comente a sua cidade para receber a previsão atualizada.")
+    assert beats[-1]["dados"]["chamada"] == "COMENTE SUA CIDADE"
     assert beats[-2]["tipo"] == "gancho"
     assert beats[-2]["fala"] == f"Nos quinze locais acompanhados, não há chuva prevista {quando}."
     assert beats[-2]["dados"] == {"numero":"0 mm","sub":"SEM CHUVA PREVISTA","local":"15 LOCAIS MONITORADOS"}
