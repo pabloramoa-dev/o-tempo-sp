@@ -3,6 +3,18 @@
   "status": "partial",
   "errors": [
     {
+      "media_id": "18105075200648310",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18083174762409832",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18115621400243382",
+      "error": "HTTPError"
+    },
+    {
       "media_id": "18022737680968732",
       "error": "HTTPError"
     },
@@ -45,17 +57,9 @@
     {
       "media_id": "18116883151887362",
       "error": "HTTPError"
-    },
-    {
-      "media_id": "18120195029331965",
-      "error": "HTTPError"
-    },
-    {
-      "media_id": "18659391091020444",
-      "error": "HTTPError"
     }
   ],
-  "updated_at": "2026-12-16T07:24:32.129273+00:00",
+  "updated_at": "2026-12-16T22:39:21.154492+00:00",
   "account": "otemposp",
   "comparacao_semanal_ganchos": []
 }
