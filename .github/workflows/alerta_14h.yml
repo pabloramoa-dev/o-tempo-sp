@@ -1,9 +1,7 @@
-name: Alerta diário — 10h BRT
+name: Resumo diário de alertas — 14h BRT
 on:
   schedule:
-    - cron: '0 13 * * *' # 10h de Brasília (UTC-3)
-  repository_dispatch:
-    types: [alertas]
+    - cron: '0 17 * * *' # 14h BRT
   workflow_dispatch:
     inputs:
       dry_run:
