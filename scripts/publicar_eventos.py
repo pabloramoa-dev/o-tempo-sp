@@ -53,7 +53,7 @@ def publish():
         print("Ja existe Reel confirmado para esta edicao; nao duplicar.")
         return
     container = request("POST", user + "/media", data={
-        "media_type":"REELS", "video_url":url, "caption":caption, "share_to_feed":"true"
+        "media_type":"REELS", "video_url":url, "caption":caption, "share_to_feed":"true","is_ai_generated":"true"
     })["id"]
     for _ in range(90):
         state = request("GET", container, params={"fields": "status_code"})["status_code"]

@@ -80,7 +80,7 @@ def publish(snapshot: dict, brief: dict, video_url: str) -> str:
         raise RuntimeError('Legenda idêntica já publicada no Instagram')
     create = session.post(f'{base}/{user}/media', data={
         'media_type':'REELS','video_url':video_url,'caption':brief['caption'],
-        'share_to_feed':'true','access_token':token},timeout=30)
+        'share_to_feed':'true','is_ai_generated':'true','access_token':token},timeout=30)
     create.raise_for_status()
     cid = create.json()['id']
     for _ in range(30):

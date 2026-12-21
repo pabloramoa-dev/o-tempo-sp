@@ -116,7 +116,7 @@ def deliver(snap,brief,mp4,kind,live):
                 caption = "🌤️ O TEMPO SP — previsão real de amanhã, 9 de novembro! Temperaturas por região e o maior destaque de chuva no final.\n\n" + caption
             elif revisao:
                 caption = "🌤️ Previsão atualizada do O TEMPO SP — nova capa e narração somente das temperaturas.\n\n" + caption
-            args.update(caption=caption,share_to_feed="true",thumb_offset="500")
+            args.update(caption=caption,share_to_feed="true",is_ai_generated="true",thumb_offset="500")
         container=post(user+"/media",args)
         cid=container["id"]
         uri=container["uri"]

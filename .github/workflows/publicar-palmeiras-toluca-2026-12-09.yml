@@ -77,7 +77,7 @@ jobs:
               raise RuntimeError('Já existe reserva de publicação: verificar Meta antes de tentar novamente')
           subprocess.run(['gh','release','create',tag,str(video),'--repo',repo,'--title','Reel aprovado Palmeiras ou Toluca','--notes','Reserva de publicação única do vídeo aprovado, execução 48071692751'],check=True)
           url=f'https://github.com/{repo}/releases/download/{tag}/{video.name}'
-          container=api('POST',user+'/media',data={'media_type':'REELS','video_url':url,'caption':caption,'share_to_feed':'true'})['id']
+          container=api('POST',user+'/media',data={'media_type':'REELS','video_url':url,'caption':caption,'share_to_feed':'true','is_ai_generated':'true'})['id']
           receipt=folder/'recibo.json'
           receipt.write_text(json.dumps({'container':container,'status':'processing'}))
           subprocess.run(['gh','release','upload',tag,str(receipt),'--repo',repo],check=True)

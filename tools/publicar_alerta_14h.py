@@ -153,7 +153,7 @@ def main():
         tmp.replace(STATE)
     def criar(tipo, url=None, slot=None):
         pedido={"media_type":tipo}
-        if tipo=="REELS": pedido.update(caption=caption,share_to_feed="true")
+        if tipo=="REELS": pedido.update(caption=caption,share_to_feed="true",is_ai_generated="true")
         if url or args.video_url: pedido["video_url"]=url or args.video_url
         else: pedido["upload_type"]="resumable"
         container=str(post(uid+"/media",pedido)["id"])
