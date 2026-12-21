@@ -34,4 +34,4 @@ jobs:
           name: eventos-sp-${{ github.run_id }}
           path: output/eventos_fim_de_semana/
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 3

@@ -78,7 +78,7 @@ jobs:
           name: o-tempo-sp-fim-semana-${{ steps.gate.outputs.week }}
           path: output/weekend/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 3
       - name: Aguardar horário-alvo de 18h40
         if: steps.gate.outputs.skip != 'true' && env.PUBLICAR == 'true'
         run: |

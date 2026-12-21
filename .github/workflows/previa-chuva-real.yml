@@ -71,4 +71,4 @@ jobs:
             output/bia.quality.json
             output/bia.layout.json
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 3

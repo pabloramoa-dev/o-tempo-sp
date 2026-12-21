@@ -56,5 +56,5 @@ jobs:
         with:
           name: palmeiras-ou-toluca-mp4
           path: output/palmeiras_toluca/PALMEIRAS_OU_TOLUCA.*
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: error

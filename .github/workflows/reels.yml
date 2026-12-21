@@ -70,7 +70,7 @@ jobs:
             output/*.mp4
             output/*.json
             output/*.txt
-          retention-days: 7
+          retention-days: 3
       - name: Validar janela do boletim (agendamento)
         id: janela
         if: github.event_name == 'schedule' || github.event_name == 'repository_dispatch'

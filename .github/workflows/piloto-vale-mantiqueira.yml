@@ -29,4 +29,4 @@ jobs:
             output/*.mp4
             output/*.json
             output/*.txt
-          retention-days: 7
+          retention-days: 3

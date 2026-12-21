@@ -56,5 +56,5 @@ jobs:
         with:
           name: dois-climas-um-jogo-mp4
           path: output/dois_climas/DOIS_CLIMAS_UM_JOGO.*
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: error

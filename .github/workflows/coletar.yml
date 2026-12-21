@@ -32,4 +32,4 @@ jobs:
         with:
           name: boletim-otemposp
           path: output/
-          retention-days: 7
+          retention-days: 3

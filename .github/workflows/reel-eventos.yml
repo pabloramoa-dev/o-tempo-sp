@@ -63,7 +63,7 @@ jobs:
             output/eventos_fim_de_semana/*.mp4
             output/eventos_fim_de_semana/*.json
             output/eventos_fim_de_semana/*.txt
-          retention-days: 7
+          retention-days: 3
       - name: Publicar em sexta-feira às 14h, sem duplicar
         if: env.LIVE == 'true' && steps.catalogo.outputs.seguir == 'sim'
         env:

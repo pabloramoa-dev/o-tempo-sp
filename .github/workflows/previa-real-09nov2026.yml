@@ -49,4 +49,4 @@ jobs:
             output/bia.txt
             output/brief.json
             output/snapshot.json
-          retention-days: 7
+          retention-days: 3
