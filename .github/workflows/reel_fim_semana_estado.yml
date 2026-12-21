@@ -113,10 +113,6 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           python -m scripts.publicar_fim_semana_estado
-      - name: Limpar Releases antigos do fim de semana após confirmação
+      - name: Retenção de Releases pela limpeza confirmada
         if: steps.publish.outcome == 'success' && env.PUBLICAR == 'true'
-        run: |
-          cutoff=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
-          gh release list --limit 100 --json tagName,createdAt --jq ".[] | select(.tagName | startswith(\"reel-fim-semana-sp-\")) | select(.createdAt < \"$cutoff\") | .tagName" | while read -r tag; do
-            [ -z "$tag" ] || gh release delete "$tag" --cleanup-tag --yes
-          done
+        run: echo "A limpeza de MP4s roda separadamente e exige recibo. Releases, tags e pendências preservadas."
