@@ -56,7 +56,8 @@ def montar(rel):
             detalhe=f"Pode chover pelo menos {e['valor']:g} {unidade.replace('mm em 1h','milímetros em uma hora').replace('mm em 3h','milímetros em três horas').replace('mm em 24h','milímetros em vinte e quatro horas')}."
         else:
             detalhe="É uma possibilidade, não uma certeza."
-        atrib="Fontes: ICON e GFS via Open-Meteo."
+        from fontes_reserva import rotulo_modelos
+        atrib=rotulo_modelos("Fontes: ICON e GFS via Open-Meteo", "; reserva: MET Norway")+"."
     oficial=""
     if oficiais and not rel["modo"].startswith("aviso_oficial_"):
         a=oficiais[0]

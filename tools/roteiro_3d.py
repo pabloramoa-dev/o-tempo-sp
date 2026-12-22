@@ -25,7 +25,8 @@ def montar(rel, legenda):
         titulo = ROTULOS[e["tipo"]].upper()
         beats[0]["dados"] = {"titulo": titulo, "detalhe": e["local"], "janela": janela}
         beats[1]["dados"] = {"titulo": titulo, "detalhe": numero, "janela": janela}
-        r.update(titulo=titulo, fonte="ICON + GFS")
+        from fontes_reserva import rotulo_modelos
+        r.update(titulo=titulo, fonte=rotulo_modelos())
     if beats[-1].get("tipo") != "cta" and CTA:
         beats.append({"tipo": "cta", "quem": "bira" if beats[-1].get("quem") == "bia" else "bia", "fala": CTA, "dados": {"chamada": "COMENTE SUA CIDADE"}})
     r["beats"] = beats

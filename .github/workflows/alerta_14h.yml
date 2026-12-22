@@ -32,7 +32,7 @@ concurrency:
 jobs:
   monitorar:
     runs-on: ubuntu-latest
-    timeout-minutes: 105
+    timeout-minutes: 200
     env:
       TZ: America/Sao_Paulo
       PYTHONUNBUFFERED: '1'
@@ -53,7 +53,7 @@ jobs:
       - name: Consulta oficial INMET, Defesa Civil e ICON/GFS
         id: consulta
         run: |
-          python -m tools.alerta_14h || (sleep 20 && python -m tools.alerta_14h)
+          python fontes_reserva.py --ate 15:00 -- tools.alerta_14h
       - name: Resumo com fonte e risco
         if: always()
         run: |
