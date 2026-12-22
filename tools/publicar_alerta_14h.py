@@ -104,6 +104,7 @@ def main():
     m=parser.add_mutually_exclusive_group(required=True)
     m.add_argument("--video-url")
     m.add_argument("--video-file")
+    parser.add_argument("--capa-url", help="JPG da capa do alerta (mesmo release)")
     parser.add_argument("--story-url", action="append", default=[])
     parser.add_argument("--consulta",default="output/alertas/consulta.json")
     parser.add_argument("--legenda",default="output/alertas/LEGENDA.txt")
@@ -120,7 +121,7 @@ def main():
     host="graph.facebook.com" if token.startswith("EAA") else "graph.instagram.com"
     base=f"https://{host}/{version}"
     header={"Authorization":"Bearer "+token}
-    for media_url in ([args.video_url] if args.video_url else [])+args.story_url:
+    for media_url in ([args.video_url] if args.video_url else [])+args.story_url+([args.capa_url] if args.capa_url else []):
         u=urlparse(media_url)
         if u.scheme!="https" or u.netloc!="github.com" or not u.path.startswith(
             "/"+os.environ["GITHUB_REPOSITORY"]+"/releases/download/"):
@@ -154,6 +155,7 @@ def main():
     def criar(tipo, url=None, slot=None):
         pedido={"media_type":tipo}
         if tipo=="REELS": pedido.update(caption=caption,share_to_feed="true",is_ai_generated="true")
+        if tipo=="REELS" and args.capa_url: pedido["cover_url"]=args.capa_url
         if url or args.video_url: pedido["video_url"]=url or args.video_url
         else: pedido["upload_type"]="resumable"
         container=str(post(uid+"/media",pedido)["id"])

@@ -78,10 +78,34 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y ffmpeg espeak-ng
           pip install -r requirements-voice.txt
 
-      - name: Renderizar plantão do canal
+      - name: Falas do alerta para o 3D
+        id: falas3d
+        if: steps.consulta.outputs.publicar == 'true' && (github.event_name == 'schedule' || github.event_name == 'repository_dispatch' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[teste-render-alerta]')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publicar-alerta-oficial]')))
+        continue-on-error: true
+        run: python -m tools.roteiro_3d
+      # Modelo principal: 3D com Bia e Bira e a capa própria dos alertas (motor único
+      # no previsao-modelo). Se falhar, o vídeo normal abaixo entra de reserva.
+      # Desligar sem editar: variável ALERTA_3D=nao.
+      - name: Alerta em 3D com capa de alerta
+        id: alerta3d
+        if: steps.falas3d.outcome == 'success'
+        continue-on-error: true
+        uses: pabloramoa-dev/previsao-modelo/.github/actions/alerta-3d@main
+        with:
+          roteiro: output/alertas/roteiro_3d.json
+          video: output/alertas/ALERTA.mp4
+          capa: output/alertas/CAPA.jpg
+          cenario: cidade-rio
+          ligado: ${{ vars.ALERTA_3D || 'sim' }}
+          consulta: output/alertas/consulta_3d.json
+          canal: o-tempo-sp
+      - name: Vídeo do plantão (normal só se o 3D não saiu)
         id: render
         if: steps.consulta.outputs.publicar == 'true' && (github.event_name == 'schedule' || github.event_name == 'repository_dispatch' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[teste-render-alerta]')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publicar-alerta-oficial]')))
+        env:
+          USADO: ${{ steps.alerta3d.outputs.usado }}
         run: |
+          if [ "$USADO" = "3d" ]; then echo "3D pronto"; exit 0; fi
           python -m tools.render_alerta_14h || (sleep 10 && python -m tools.render_alerta_14h)
       - name: QA do vídeo
         if: steps.render.outcome == 'success'
@@ -119,7 +143,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="alerta-14h-$GITHUB_RUN_ID"
-          gh release create "$tag" output/alertas/ALERTA.mp4 output/alertas/STORY-*.mp4 --target "$GITHUB_SHA" --title "$tag" --notes "Plantão meteorológico"
+          capa=""; [ -s output/alertas/CAPA.jpg ] && capa="output/alertas/CAPA.jpg"
+          gh release create "$tag" output/alertas/ALERTA.mp4 $capa output/alertas/STORY-*.mp4 --target "$GITHUB_SHA" --title "$tag" --notes "Plantão meteorológico"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "url=https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/ALERTA.mp4" >> "$GITHUB_OUTPUT"
 
@@ -152,6 +177,9 @@ jobs:
             gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/$ref" -f "sha=$GITHUB_SHA" --silent
           fi
           args=(--video-url "${{ steps.release.outputs.url }}")
+          if [ -s output/alertas/CAPA.jpg ]; then
+            args+=(--capa-url "https://github.com/$GITHUB_REPOSITORY/releases/download/${{ steps.release.outputs.tag }}/CAPA.jpg")
+          fi
           for arquivo in output/alertas/STORY-*.mp4; do
             args+=(--story-url "https://github.com/$GITHUB_REPOSITORY/releases/download/${{ steps.release.outputs.tag }}/$(basename "$arquivo")")
           done
