@@ -264,4 +264,49 @@ class Alertas14h(unittest.TestCase):
             self.assertAlmostEqual(sum(p[1] for p in partes),dur)
             self.assertTrue(all(p[1]/p[2]<=59.000001 and p[2]<=1.05 for p in partes))
 
+
+class AvisoEstadual(unittest.TestCase):
+    """22/12/2026: "SÃO PAULO/SP" da Defesa Civil estadual é o estado, não a capital."""
+    MUN={"1":"São Paulo","2":"Suzano","3":"Ribeirão Pires","4":"Mogi das Cruzes","5":"Luís Antônio","6":"São Carlos","7":"Socorro"}
+
+    def cap(self,texto,remetente="Defesa Civil Estadual De São Paulo",fim="2026-12-22T23:30:00-03:00"):
+        return f"""<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2"><identifier>1/2026</identifier><sender>CENAD</sender>
+        <sent>2026-12-22T14:03:57-03:00</sent><status>Actual</status><msgType>Alert</msgType><scope>Public</scope><info>
+        <language>pt-BR</language><event>CHUVAS INTENSAS</event><severity>Extreme</severity><onset>2026-12-22T14:03:57-03:00</onset>
+        <expires>{fim}</expires><senderName>{remetente}</senderName><description>{texto}</description>
+        <area><areaDesc>SÃO PAULO/SP</areaDesc></area></info></alert>""".encode()
+
+    def cidades(self,*a,**k):
+        from datetime import datetime
+        from tools.alerta_14h import TZ, ler_idap
+        r=ler_idap(self.cap(*a,**k),datetime(2026,12,22,14,40,tzinfo=TZ),self.MUN)
+        return r[0]["cidades"] if r else None
+
+    def test_cidades_vem_do_texto(self):
+        self.assertEqual(self.cidades("Chuva entre a região de Suzano e Ribeirão Pires, se espalhando por Mogi das Cruzes."),
+                         ["Mogi das Cruzes","Ribeirão Pires","Suzano"])
+        self.assertEqual(self.cidades("Chuva forte em Luis Antônio. Avançando para São Carlos."),["Luís Antônio","São Carlos"])
+
+    def test_capital_so_quando_citada(self):
+        self.assertEqual(self.cidades("Chuva isolada se espalhando pela Capital e RMSP."),["São Paulo"])
+        self.assertIsNone(self.cidades("Chuva forte. Peça socorro ao 193."))
+        self.assertEqual(self.cidades("Chuva forte.",remetente="Defesa Civil Municipal De São Paulo"),["São Paulo"])
+
+    def test_aviso_quase_vencendo_nao_entra(self):
+        from datetime import datetime
+        from tools.alerta_14h import TZ, aviso_oficial_prioritario
+        base={"tipo":"chuva","cidades":["Suzano"],"inicio":"2026-12-22T12:00:00-03:00","severidade":"Extreme"}
+        curto=dict(base,id="a",fim="2026-12-22T14:00:00-03:00"); longo=dict(base,id="b",fim="2026-12-22T15:20:00-03:00")
+        agora=datetime(2026,12,22,13,41,tzinfo=TZ)
+        self.assertEqual(aviso_oficial_prioritario([curto,longo],agora)["id"],"b")
+        self.assertIsNone(aviso_oficial_prioritario([curto],agora))
+
+    def test_horario_diferente_vai_para_a_descricao(self):
+        from tools.alerta_14h_roteiro import horarios_por_cidade
+        av=[{"severidade":"Extreme","fim":"2026-12-22T17:00:00-03:00","cidades":["São Carlos"]},
+            {"severidade":"Extreme","fim":"2026-12-22T23:30:00-03:00","cidades":["Suzano"]}]
+        beats,leg,_=horarios_por_cidade(av,([{"fala":"Válido hoje até às 23 horas. Fique atento.","dados":{"validade_painel":"x"}}],"A\nDefesa Civil 199",""))
+        self.assertEqual(beats[0]["fala"],"O horário de término muda conforme a cidade e está na descrição. Fique atento.")
+        self.assertIn("Até 22/12 às 17h: São Carlos\nAté 22/12 às 23h30: Suzano",leg)
+
 if __name__=="__main__": unittest.main()

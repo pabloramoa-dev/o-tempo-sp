@@ -88,6 +88,23 @@ def ler_cap(content, agora):
                        "descricao":v("description"),"instrucoes":v("instruction")})
     return avisos
 
+# Vídeo + publicação levam até ~25 min: aviso que vence antes disso não entra (22/12/2026).
+VALIDADE_MINIMA=timedelta(minutes=45)
+
+def municipios_no_texto(texto, municipios):
+    """Municípios de SP citados com inicial maiúscula no texto oficial (nomes longos primeiro)."""
+    limpo="".join(c for c in unicodedata.normalize("NFD",texto) if not unicodedata.combining(c))
+    achados=[]
+    for nome in sorted(municipios.values(),key=len,reverse=True):
+        alvo="".join(c for c in unicodedata.normalize("NFD",nome) if not unicodedata.combining(c))
+        padrao=r"(?<!\w)(?:"+re.escape(alvo)+"|"+re.escape(alvo.upper())+r")(?!\w)"
+        if re.search(padrao,limpo):
+            achados.append(nome)
+            limpo=re.sub(padrao,"#",limpo)
+    if re.search(r"(?<!\w)(?:Capital|CAPITAL|RMSP|Grande Sao Paulo|cidade de #)(?!\w)",limpo) and "São Paulo" not in achados:
+        achados.append("São Paulo")
+    return achados
+
 def ler_idap(content, agora, municipios):
     """CAP oficial IDAP; só aceita localidades de SP identificadas por IBGE ou área textual explícita."""
     raiz=ET.fromstring(content)
@@ -138,6 +155,10 @@ def ler_idap(content, agora, municipios):
                     for nome in municipios.values():
                         if re.search(r"(?<!\w)"+re.escape(normal(nome))+r"\s*[-/,()]\s*(?:SP|SAO PAULO)\b",normal(parte)):
                             locais.add(nome)
+            # A Defesa Civil ESTADUAL escreve a área como "SÃO PAULO/SP" (o estado), sem código:
+            # não é a capital. As cidades certas estão no texto do aviso.
+            if locais=={"São Paulo"} and "ESTADUAL" in normal(v("senderName")) and not info.findall(".//c:geocode",NS):
+                locais=set(municipios_no_texto(v("description") or v("headline"),municipios))
             if not locais: continue
             saida.append({"id":"idap:"+f("identifier"),"fonte":"Defesa Civil","url":"https://idap.mdr.gov.br/",
                 "tipo":tipo,"evento":v("event"),"severidade":v("severity"),
@@ -274,7 +295,7 @@ def aviso_oficial_prioritario(avisos, agora):
         a for a in avisos
         if a.get("tipo") in PRIORIDADE and a.get("cidades")
         and a.get("id") and a.get("inicio") and a.get("fim")
-        and datetime.fromisoformat(a["fim"]) > agora
+        and datetime.fromisoformat(a["fim"]) >= agora + VALIDADE_MINIMA
         and datetime.fromisoformat(a["inicio"]) <= agora + timedelta(hours=24)
     ]
     niveis = {"Extreme": 3, "Severe": 2, "Moderate": 1}
@@ -287,7 +308,7 @@ def aviso_oficial_prioritario(avisos, agora):
 def verificar(agora=None):
     agora=agora or datetime.now(TZ)
     oficial=fontes(agora)
-    avisos=[a for a in avisos_disponiveis(oficial) if a.get("tipo") in PRIORIDADE and a.get("cidades") and a.get("id") and a.get("inicio") and a.get("fim") and datetime.fromisoformat(a["fim"])>agora and datetime.fromisoformat(a["inicio"])<=agora+timedelta(hours=24)]
+    avisos=[a for a in avisos_disponiveis(oficial) if a.get("tipo") in PRIORIDADE and a.get("cidades") and a.get("id") and a.get("inicio") and a.get("fim") and datetime.fromisoformat(a["fim"])>=agora+VALIDADE_MINIMA and datetime.fromisoformat(a["inicio"])<=agora+timedelta(hours=24)]
     avisos,_motivo_politica=_pol_oficiais(avisos,agora)
     aviso=aviso_oficial_prioritario(avisos,agora)
     if aviso:

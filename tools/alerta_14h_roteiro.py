@@ -107,7 +107,37 @@ def painel_oficial(rel):
         beats = [dict(tipo="alerta", quem=q, fala=f, legenda=f, dados=dict(titulo=t, detalhe=d, grau_alerta="OFICIAL", fonte_painel="Defesa Civil de SP", validade_painel=validade, estado_aviso="VIGENTE", tema="chuva", extras_painel=[])) for q,f,t,d in falas]
         legenda = f"PLANTÃO — SÃO PAULO | {rel['data']}\n\n" + "\n\n".join(f for _,f,_,_ in falas) + "\n\nFonte oficial: " + a["url"] + "\n" + rel["canal"]
         return beats, legenda, "Abrangência estadual; regiões prioritárias: " + regioes
-    return padrao(avisos,rel["local"],rel["canal"],datetime.fromisoformat(rel["emitido_em"]),TZ)
+    return horarios_por_cidade(avisos,padrao(avisos,rel["local"],rel["canal"],datetime.fromisoformat(rel["emitido_em"]),TZ))
+
+def horarios_por_cidade(avisos, pronto):
+    """Avisos com términos diferentes: o vídeo não pode dizer um horário só para todas as cidades."""
+    import re
+    from collections import defaultdict
+    beats, legenda, lista = pronto
+    ordem={"Extreme":3,"Severe":2,"Moderate":1}
+    maior=max((ordem.get(a.get("severidade"),0) for a in avisos),default=0)
+    fins=defaultdict(set)
+    for a in avisos:
+        if ordem.get(a.get("severidade"),0)==maior:
+            fins[datetime.fromisoformat(a["fim"]).astimezone(TZ).replace(second=0,microsecond=0)].update(a.get("cidades") or [])
+    if len(fins)<2: return pronto
+    # Cidade em mais de um aviso: vale o término mais tarde.
+    vistas,por_fim=set(),{}
+    for f in sorted(fins,reverse=True):
+        por_fim[f]=sorted(fins[f]-vistas); vistas|=fins[f]
+    por_fim={f:c for f,c in por_fim.items() if c}
+    if len(por_fim)<2: return pronto
+    hora=lambda f:f"{f.day}/{f.month} às {f.hour}h"+(f"{f.minute:02d}" if f.minute else "")
+    for b in beats:
+        for campo in ("fala","legenda"):
+            if isinstance(b.get(campo),str):
+                b[campo]=re.sub(r"Válido[^.]*? até [^.]*\.","O horário de término muda conforme a cidade e está na descrição.",b[campo],count=1)
+        if (b.get("dados") or {}).get("validade_painel"):
+            b["dados"]["validade_painel"]="Término conforme a cidade: veja a descrição"
+    linhas="\n".join(f"Até {hora(f)}: "+", ".join(por_fim[f]) for f in sorted(por_fim))
+    nova=legenda.replace("\nDefesa Civil 199","\n\nTérmino por cidade:\n"+linhas+"\n\nDefesa Civil 199",1)
+    if len(nova)>2200 or nova==legenda: return pronto
+    return beats, nova, lista
 
 def batidas(rel):
     if rel.get('modo','').startswith('aviso_oficial_') and rel.get('avisos_oficiais_correspondentes'):

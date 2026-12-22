@@ -76,10 +76,21 @@ jobs:
           echo 'Nenhuma publicação: sem alerta validado, ou fonte INMET indisponível.' >> "$GITHUB_STEP_SUMMARY"
       - uses: ./.github/actions/setup-hyperframes
         if: steps.consulta.outputs.publicar == 'true' && (github.event_name == 'schedule' || github.event_name == 'repository_dispatch' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[teste-render-alerta]')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publicar-alerta-oficial]')))
+      - uses: actions/cache@v4
+        if: steps.consulta.outputs.publicar == 'true'
+        continue-on-error: true
+        with:
+          path: ~/apt-cache
+          key: apt-ffmpeg-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: apt-ffmpeg-${{ runner.os }}-
       - name: Dependências do estúdio SP
         if: steps.consulta.outputs.publicar == 'true' && (github.event_name == 'schedule' || github.event_name == 'repository_dispatch' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[teste-render-alerta]')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publicar-alerta-oficial]')))
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y ffmpeg espeak-ng
+          # Pacotes guardados no cache: em 22/12 o servidor do Ubuntu levou 8 min para baixá-los.
+          mkdir -p ~/apt-cache/partial
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends -o Dir::Cache::archives="$HOME/apt-cache" ffmpeg espeak-ng
+          sudo chown -R "$USER" ~/apt-cache && rm -rf ~/apt-cache/partial ~/apt-cache/lock
           pip install -r requirements-voice.txt
 
       - name: Falas do alerta para o 3D
@@ -162,6 +173,8 @@ jobs:
           META_GRAPH_VERSION: ${{ vars.META_GRAPH_VERSION || 'v26.0' }}
         run: |
           dia=$(TZ=America/Sao_Paulo date +%F)
+          # Conferir a validade ANTES de reservar o dia: aviso vencido não pode travar a próxima tentativa.
+          python -c 'import json;from tools.alerta_14h import validar;validar(json.load(open("output/alertas/consulta.json")))'
           ref="tags/alerta-diario-${dia}${ALERTA_EDICAO:+-$ALERTA_EDICAO}"
           chave="${dia}${ALERTA_EDICAO:+-$ALERTA_EDICAO}"
           estado=$(python -c 'import json,sys,pathlib; p=pathlib.Path("data/alertas_14h_publicados.json"); r=json.loads(p.read_text()).get(sys.argv[1],{}) if p.exists() else {}; print("completo" if r.get("REELS") and r.get("STORIES") else "parcial" if r.get("REELS_container") or r.get("STORIES_container") or r.get("REELS") or r.get("STORIES") else "ausente")' "$chave")
