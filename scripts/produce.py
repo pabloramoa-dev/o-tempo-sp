@@ -225,8 +225,9 @@ def pauta(brief):
                           local=f"{n} LOCAIS MONITORADOS"))
     # Depois da informação útil, apenas um convite de compartilhamento.
     destino = chuva["point"] if chuva else hot["point"]
-    chamada = "Comente a sua cidade para receber a previsão atualizada. Siga O Tempo SP e envie para quem mora em São Paulo."
-    beats.append(beat("cta", chamada, chamada="COMENTE SUA CIDADE",
+    from fala_final import CHAMADA_FINAL, FALA_FINAL   # todo vídeo termina com a mesma fala
+    chamada = FALA_FINAL
+    beats.append(beat("cta", chamada, chamada=CHAMADA_FINAL,
                       sub=f"@otemposp • {destino}"))
     return beats,cities
 

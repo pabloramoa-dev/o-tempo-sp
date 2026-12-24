@@ -132,7 +132,7 @@ for j,n in enumerate(notes):
     else: advice=""
     if n["sunperiod"]: captext+=" Sol "+n["sunperiod"]+"."
     phrases.append(base+captext+advice+(f" Em {CITIES[i][0]}, {round(n['rain'])} milímetros, com maior volume "+("pela manhã" if n["q"]==1 else "à tarde" if n["q"]==2 else "à noite" if n["q"]==3 else "de madrugada")+"." if n["rain"]>=1 else " Pouca chuva nos pontos analisados."))
-phrases.append(f"Na capital, {dayname[hot]} é mais quente e {dayname[best]} tem menos chuva prevista. Siga o perfil e digite o nome da sua cidade para receber a previsão atualizada!")
+phrases.append(f"Na capital, {dayname[hot]} é mais quente e {dayname[best]} tem menos chuva prevista. Digite o nome da sua cidade aqui embaixo que eu te envio a previsão atualizada.")
 (OUT/"analise.json").write_text(json.dumps({"notes":notes,"phrases":phrases},ensure_ascii=False,indent=2))
 model=Kokoro(*garantir_modelo())
 voices=["pf_dora:0.85+af_heart:0.15","pm_alex:0.82+pm_santa:0.18"]

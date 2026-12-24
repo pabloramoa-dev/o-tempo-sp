@@ -205,7 +205,8 @@ def render_standard(brief,snap,destination):
             fala=((", ".join(dicas[:-1])+" e "+dicas[-1]) if len(dicas)>1 else dicas[0])+"."
             fala=fala[0].upper()+fala[1:]
             beats.insert(-1,dict(tipo="frase",fala=fala,legenda=fala,dados=dict(focus=[hot["nome"]],metric="temp",title="DICA DO DIA")))
-        beats[-1]["fala"]=beats[-1]["legenda"]="Comente sua cidade que a gente responde."
+        from fala_final import FALA_FINAL
+        beats[-1]["fala"]=beats[-1]["legenda"]=FALA_FINAL
         return beats,cities
     produce.pauta=pauta
     def scenes(beats):

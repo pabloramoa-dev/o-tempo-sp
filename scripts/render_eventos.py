@@ -55,8 +55,8 @@ def pauta_video(data):
         add("bira" if quem == "bia" else "bia", "nenhum", dica)
         cidades.append({"nome": lugar_curto, "min": t, "max": t,
                         "chuva_mm": s["chuva_mm_na_hora"]})
-    add("bia", "cta", "Digite aqui o nome da sua cidade que eu te falo a previsão atualizada.",
-        chamada="COMENTE SUA CIDADE", sub="@OTEMPOSP • TODA SEXTA ÀS 14H")
+    add("bia", "cta", "Digite o nome da sua cidade aqui embaixo que eu te envio a previsão atualizada.",
+        chamada="DIGITE SUA CIDADE", sub="@OTEMPOSP • TODA SEXTA ÀS 14H")
     return beats, falantes, cidades
 
 def render(now=None):

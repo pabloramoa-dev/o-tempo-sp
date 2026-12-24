@@ -140,7 +140,7 @@ for kind,label,choice,group in [("praia","Praia",beach,coast),("esporte","Esport
     else:
         phrases.append(f"{label}? Não encontramos uma janela de três horas com condições favoráveis nos locais avaliados. Confira a previsão atualizada antes de sair.")
         scenes.append(dict(kind=kind,j=0,i=group[0],start=None,end=None))
-phrases.append("A previsão ainda pode mudar. Confira os avisos oficiais antes de sair. Siga o perfil e digite o nome da sua cidade que eu te falo a previsão atualizada.")
+phrases.append("A previsão ainda pode mudar. Confira os avisos oficiais antes de sair. Digite o nome da sua cidade aqui embaixo que eu te envio a previsão atualizada.")
 scenes.append(dict(kind="fim",j=1,i=0))
 (OUT/"analise.json").write_text(json.dumps({"dates":DAYS,"notes":notes,"phrases":phrases,"scenes":scenes,"comparison":comparison},ensure_ascii=False,indent=2))
 model=Kokoro(*garantir_modelo())

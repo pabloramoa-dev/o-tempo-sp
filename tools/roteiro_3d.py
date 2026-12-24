@@ -33,7 +33,7 @@ def montar(rel, legenda):
     return r
 
 
-CTA = "Comente sua cidade que a gente responde."   # mesma despedida do vídeo normal deste canal
+CTA = "Digite o nome da sua cidade aqui embaixo que eu te envio a previsão atualizada."   # mesma despedida do vídeo normal deste canal
 
 
 def main():

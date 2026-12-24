@@ -15,7 +15,8 @@ def main():
     if not beats:
         raise ValueError('Roteiro de alerta vazio')
     if beats[-1]['tipo'] != 'cta':
-        fala = "Comente sua cidade que a gente responde."
+        from fala_final import FALA_FINAL
+        fala = FALA_FINAL
         beats.append(dict(tipo='cta', quem='bira' if beats[-1].get('quem')=='bia' else 'bia',
                           fala=fala, legenda=fala,
                           dados={'chamada':'COMPARTILHE','sub':rel['canal']}))
@@ -23,7 +24,7 @@ def main():
     fecho = beats[-1]
     # CTA curto (10/12/2026): sem a frase longa de despedida.
     fecho["legenda"] = fecho["fala"]
-    beats[-1]['dados']['chamada'] = 'COMENTE SUA CIDADE'
+    beats[-1]['dados']['chamada'] = 'DIGITE SUA CIDADE'
     for b in beats:
         b["plantao_alerta"] = True
     falantes=[b.get('quem') or ('bira' if i % 2 == 0 else 'bia') for i,b in enumerate(beats)]
