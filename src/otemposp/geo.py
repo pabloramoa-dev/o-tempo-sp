@@ -59,6 +59,23 @@ def daily_locations(published_on: date, when: str = 'hoje') -> list[dict]:
     return chosen
 
 
+def display_locations(published_on: date, when: str = 'hoje') -> list[dict]:
+    """Cinco pontos reais por região; preserva os representantes do rodízio."""
+    anchors = daily_locations(published_on, when)
+    selected = []
+    for group in GRUPOS:
+        rows = [p for p in anchors if sectors()[p['sector']]['group'] == group]
+        pool = [p for p in locations(2) if sectors()[p['sector']]['group'] == group]
+        offset = (published_on.toordinal() + (2 if when == 'amanhã' else 0)) % len(pool)
+        for point in pool[offset:] + pool[:offset]:
+            if point['id'] not in {p['id'] for p in rows} and len(rows) < 5:
+                rows.append(dict(point))
+        if len(rows) != 5:
+            raise ValueError(f'Região {group} sem cinco localidades cadastradas')
+        selected.extend(rows)
+    return selected
+
+
 def validate() -> None:
     c = config()
     setores = c['sectors']

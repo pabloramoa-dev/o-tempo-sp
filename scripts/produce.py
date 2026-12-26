@@ -161,7 +161,7 @@ def pauta(brief):
     from src.otemposp.geo import sectors
     cards = brief["cards"]
     conf = sectors()
-    if len(cards) != len(conf) or {c.get("sector") for c in cards} != set(conf):
+    if {c.get("sector") for c in cards} != set(conf):
         raise ValueError("Boletim incompleto: uma cidade de cada setor da capital, litoral e interior é obrigatória")
     cities = [dict(nome=c["point"], setor=c["short"], regiao=conf[c["sector"]]["group"],
                    min=graus_inteiros(c["min_c"]), max=graus_inteiros(c["max_c"]),
@@ -185,11 +185,8 @@ def pauta(brief):
                      and c["rain_mm"] >= 50), key=lambda c: -c["rain_mm"])
     if fortes:
         pico = fortes[0]
-        nomes = ", ".join(c["point"] for c in fortes[:3])
-        if len(fortes) > 3:
-            nomes += " e outras localidades"
         mm = f'{pico["rain_mm"]:g}'.replace(".", ",")
-        fala = (f"Se você mora em {nomes}, preste atenção! Grande volume de chuva previsto "
+        fala = (f"Há pontos de São Paulo com grande volume de chuva previsto "
                 f"{when}: até {mm} milímetros em 24 horas, com risco de alagamentos.")
         beats[0] = beat("gancho", fala, numero=f"{mm} mm",
                         sub="GRANDE VOLUME DE CHUVA · 24H", local=pico["point"])
@@ -198,24 +195,22 @@ def pauta(brief):
         pico = max(cities, key=lambda c: c["max"])
         beats[0]["fala"] = f"São Paulo {when}: temperaturas entre {frio['min']} e {pico['max']} graus nos pontos acompanhados."
         beats[0]["legenda"] = beats[0]["fala"]
-    # Uma cena por região: o título permanece durante toda a fala das cidades.
-    # Só juntamos temperaturas iguais entre localidades do mesmo quadro.
+    # Uma cena por região, com cinco linhas e apenas uma localidade narrada.
     for chave, titulo in REGIOES:
         locais = [c for c in cities if c["regiao"] == chave]
         if not locais:
             raise ValueError(f"Região ausente do roteiro: {titulo}")
-        por_maxima = {}
-        for cidade in locais:
-            por_maxima.setdefault(cidade["max"], []).append(cidade["nome"])
-        fala = " ".join(
-            f"{juntar_nomes(nomes)}: máxima de {maxima} graus."
-            for maxima, nomes in por_maxima.items()
-        )
+        # Chuva relevante tem prioridade; nos demais casos, maior máxima.
+        destaque = max(locais, key=lambda c: (
+            (c.get("chuva_mm") or 0) >= 10,
+            (c.get("chuva_mm") or 0) if (c.get("chuva_mm") or 0) >= 10 else c["max"],
+            c["max"]))
+        fala = f"{destaque['nome']}: máxima de {destaque['max']} graus."
         beats.append(beat("resumo", fala, cidades=locais,
-                          cidades_faladas=[c["nome"] for c in locais],
+                          cidades_faladas=[destaque["nome"]],
                           regioes=[titulo], titulo=titulo.upper()))
     if chuva is not None:
-        beats.append(beat("gancho", chuva["fala"], numero=f'{chuva["mm_fala"]} mm',
+        beats.append(beat("gancho", f"Maior volume previsto nos pontos acompanhados: {chuva['mm_fala']} milímetros {when}.", numero=f'{chuva["mm_fala"]} mm',
                           sub="MAIOR CHUVA PREVISTA", local=chuva["point"]))
     elif all(c.get("rain_mm") is not None for c in cards):
         n = len(cards)

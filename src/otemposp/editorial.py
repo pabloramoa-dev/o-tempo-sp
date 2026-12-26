@@ -16,11 +16,12 @@ def summarise(snapshot: dict, when: str = 'hoje') -> dict:
     anchors = {}
     for p in pts:
         anchors.setdefault(p['sector'], p)
-    if set(anchors) != set(sectors()) or len(pts) != len(sectors()):
+    if set(anchors) != set(sectors()):
         raise ValueError('É obrigatória previsão de cada setor da capital, do litoral e do interior')
     cards = []
-    for key, sector in sectors().items():
-        p = anchors[key]
+    for p in pts:
+        key = p["sector"]
+        sector = sectors()[key]
         cards.append({'sector': key, 'short': sector['short'], 'point': p['name'],
                       'max_c': p['max_c'], 'min_c': p['min_c'],
                       'rain_pct': p.get('rain_probability_pct'),

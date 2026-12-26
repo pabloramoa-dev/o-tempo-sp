@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 import time
 import os
 import requests
-from src.otemposp.geo import daily_locations
+from src.otemposp.geo import display_locations
 
 ENDPOINT = "https://api.met.no/weatherapi/locationforecast/2.0/complete"   # + sensação e UV (10/12/2026)
 LOCAL = ZoneInfo("America/Sao_Paulo")
@@ -53,7 +53,7 @@ def collect_met(offset):
     publication_day = now.astimezone(LOCAL).date()
     day = publication_day + timedelta(days=offset)
     turn = "amanhã" if offset else "hoje"
-    chosen = daily_locations(publication_day, turn)
+    chosen = display_locations(publication_day, turn)
     readings = []
     with requests.Session() as session:
         session.headers["User-Agent"] = "OTempoSP/1.0 (https://www.instagram.com/otemposp/)"

@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from src.otemposp.geo import daily_locations, locations, sectors
+from src.otemposp.geo import daily_locations, display_locations, locations, sectors
 
 
 def _ids(items):
@@ -104,10 +104,10 @@ def test_coleta_do_pipeline_usa_os_bairros_escolhidos_para_a_data(monkeypatch):
         snap = met_forecast.collect(offset)
         assert snap["rotation_publication_day"] == local_today.isoformat()
         assert snap["rotation_turn"] == when
-        chosen = daily_locations(local_today, when)
+        chosen = display_locations(local_today, when)
         assert [p["id"] for p in snap["points"]] == [p["id"] for p in chosen]
         assert [p["name"] for p in snap["points"]] == [p["name"] for p in chosen]
-        assert len(snap["points"]) == 15
+        assert len(snap["points"]) == 50
         assert all(p["rain_mm"] >= 0 for p in snap["points"])
 
 

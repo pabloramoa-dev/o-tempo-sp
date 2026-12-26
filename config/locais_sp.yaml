@@ -222,3 +222,9 @@ locations:
   - {id: arapei, name: 'Arapeí', sector: vale_historico, latitude: -22.673, longitude: -44.444, tier: 2, spatial_fit: medio}
   - {id: cunha, name: 'Cunha', sector: vale_historico, latitude: -23.075, longitude: -44.96, tier: 2, spatial_fit: medio}
   - {id: sao_jose_do_barreiro, name: 'São José do Barreiro', sector: vale_historico, latitude: -22.642, longitude: -44.578, tier: 2, spatial_fit: medio}
+
+  # Pontos representativos adicionais: SGB (Igaratá), Prefeitura (Santa Branca),
+  # UFSC (Piquete). Coordenadas aproximadas de sede, não previsão por rua.
+  - {id: igarata, name: 'Igaratá', sector: vale_oeste, latitude: -23.2000, longitude: -46.1500, tier: 2, spatial_fit: medio}
+  - {id: santa_branca, name: 'Santa Branca', sector: vale_oeste, latitude: -23.4000, longitude: -45.8833, tier: 2, spatial_fit: medio}
+  - {id: piquete, name: 'Piquete', sector: mantiqueira, latitude: -22.6136, longitude: -45.1761, tier: 2, spatial_fit: medio}

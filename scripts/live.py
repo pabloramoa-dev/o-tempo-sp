@@ -26,9 +26,6 @@ def run(when):
                 max_c=p["max_c"],rain_mm=p["rain_mm"],rain_pct=None) for p in points]
     hour=points[0]["start_hour"]
     caption=f"O TEMPO SP • {when} ({snap['forecast_date']})\nPrevisão das {hour:02d}h às 24h, horário de São Paulo.\n"
-    for c in cards:
-        caption+=f"\n{c['short']} — {c['point']}: {c['min_c']:.0f}° a {c['max_c']:.0f}° · {c['rain_mm']:g} mm"
-    caption+=f"\n\nFonte: {source}. Valores calculados a partir da previsão horária. #OTempoSP #SaoPaulo"
     brief=dict(when=when,date=snap["forecast_date"],is_fixture=False,hora_inicio=hour,cards=cards,caption=caption,
                hottest=max(cards,key=lambda c:c["max_c"]),wettest=max(cards,key=lambda c:c["rain_mm"]))
     # Primeira linha local para busca e identificação, sem alterar dados da MET.
@@ -36,6 +33,12 @@ def run(when):
     brief["caption"] = (f"{principal['point']}: {graus_inteiros(principal['max_c'])} graus {when}!\n"
                         + brief["caption"])
     batidas, _ = pauta_de_producao(brief)
+    narrated = {name for b in batidas for name in b.get("dados", {}).get("cidades_faladas", [])}
+    for c in cards:
+        if c["point"] in narrated:
+            brief["caption"] += f"\n{c['point']}: {c['min_c']:.0f}° a {c['max_c']:.0f}° · {c['rain_mm']:g} mm"
+    brief["caption"] += f"\n\nVeja cinco localidades por região no vídeo. Fonte: {source}. Qual a sua cidade?"
+
     editorial = {
         "previsao": brief["date"], "turno": when,
         "fonte": source, "local_abertura": principal["point"],

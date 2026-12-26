@@ -122,3 +122,19 @@ A seleção diária continua incluindo os 15 pontos da capital, litoral,
 Vale do Paraíba, Mantiqueira e Vale Histórico/Bocaina, em 10 regiões.
 A aceleração é aplicada apenas às batidas de cidades, tanto em dupla quanto
 no modo solo; gancho, alertas e CTA mantêm seu ritmo.
+
+
+### Quadros regionais — 26/12/2026
+
+Os boletins diários consultam 50 pontos reais: cinco localidades em cada uma
+das dez regiões (bairros na capital). A seleção visual preserva os representantes
+do rodízio por setor e completa cada quadro sem repetir localidades.
+A narração cita somente uma localidade por região: maior chuva a partir de
+10 mm; caso contrário, maior máxima. As cinco linhas conservam seus próprios
+valores e o destaque visual acompanha o nome falado. A abertura e o resumo de
+chuva não enumeram outras cidades. A legenda traz os dez destaques, sem hashtags.
+
+O catálogo inclui Igaratá e Santa Branca no Vale Oeste e Piquete na Mantiqueira.
+Referências para pontos aproximados: [SGB — Igaratá](https://rigeo.sgb.gov.br/jspui/bitstream/doc/22121/1/SP_Igarata_Relatorio_IDF_2017.pdf),
+[Prefeitura — Santa Branca](https://www.al.sp.gov.br/spl/2025/01/Propositura/12140_1000739449_Propositura.pdf),
+[UFSC — Piquete](https://literaturabrasileira.ufsc.br/cidade/3004).

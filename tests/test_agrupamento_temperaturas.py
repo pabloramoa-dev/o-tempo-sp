@@ -55,7 +55,8 @@ def test_cities_narrated_with_their_region_on_screen(pauta, quando):
     for b in chunks:
         assert b["fala"] == b["legenda"]
         assert b["fala"].count("28 graus") == 1
-        assert all(c["nome"] in b["fala"] for c in b["dados"]["cidades"])
+        assert len(b["dados"]["cidades_faladas"]) == 1
+        assert b["fala"].startswith(b["dados"]["cidades_faladas"][0] + ":")
         assert b["dados"]["regioes"][0] not in b["fala"]
         html = cena_quadro({"ceu": "sol", "dur": 30}, {"id": "s0-quadro", "batidas": [0]}, [b])
         assert b["dados"]["titulo"] in html
@@ -71,7 +72,7 @@ def test_different_city_temperatures_are_not_replaced_by_regional_maximum(pauta)
     data["cards"][1]["max_c"] = 26
     beats, _ = pauta(data)
     b = resumos(beats)[0]
-    assert b["fala"] == "Santana: máxima de 28 graus. Pirituba: máxima de 26 graus."
+    assert b["fala"] == "Santana: máxima de 28 graus."
     assert b["dados"]["titulo"] == "ZONA NORTE"
 
 
@@ -180,3 +181,37 @@ def test_solo_passes_city_speeds_to_synthesizer(tmp_path, monkeypatch):
     monkeypatch.setattr(hf, "run", fake_run)
     hf.narrar(beats, "bira", tmp_path)
 
+
+@pytest.mark.parametrize('quando', ['hoje', 'amanhã'])
+def test_five_visible_one_spoken_per_region(quando):
+    from datetime import date
+    from src.otemposp.geo import display_locations, daily_locations
+    from hyperframes.gerar_dupla import roteiro_dupla
+    points = display_locations(date(2026, 12, 26), quando)
+    assert len(points) == len({p['id'] for p in points}) == 50
+    assert {p['id'] for p in daily_locations(date(2026, 12, 26), quando)} <= {p['id'] for p in points}
+    assert points == display_locations(date(2026, 12, 26), quando)
+    cards = [dict(point=p['name'], sector=p['sector'], short=sectors()[p['sector']]['short'],
+                  min_c=19, max_c=25+i%7, rain_mm=0, rain_pct=None)
+             for i, p in enumerate(points)]
+    # Chuva relevante vence uma máxima maior na escolha da cidade narrada.
+    cards[1]['rain_mm'] = 61
+    data = dict(cards=cards, when=quando, date='2026-12-26',
+                hottest=max(cards, key=lambda c:c['max_c']), wettest=cards[1])
+    beats, _, visible, _, _ = roteiro_dupla(data)
+    assert len(visible) == 50
+    chunks = resumos(beats)
+    assert len(chunks) == 10
+    assert chunks[0]['dados']['cidades_faladas'] == [cards[1]['point']]
+    full_speech = ' '.join(b['fala'] for b in beats)
+    for b in chunks:
+        rows = b['dados']['cidades']
+        spoken = b['dados']['cidades_faladas']
+        assert len(rows) == 5 and len(spoken) == 1
+        assert len({c['regiao'] for c in rows}) == 1
+        for c in rows:
+            assert (c['nome'] in full_speech) == (c['nome'] in spoken)
+        from hyperframes.compor import cena_quadro
+        html = cena_quadro({'ceu':'sol','dur':60}, {'id':'s0-quadro','batidas':[0]}, [b])
+        assert html.count('class="qd-linha"') == 5
+        assert 'qd-compacto' in html

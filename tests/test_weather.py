@@ -27,13 +27,13 @@ def test_nao_aceitar_ponto_faltando():
 def test_coletor_open_meteo_em_lote():
     class Reply:
         def raise_for_status(self): pass
-        def json(self): return [raw() for _ in locations(1)]
+        def json(self): return [raw() for _ in range(50)]
     class Session:
         def get(self, url, params, timeout):
-            assert len(params['latitude'].split(','))== 15
+            assert len(params['latitude'].split(','))== 50
             assert 'precipitation_sum' in params['daily']
             return Reply()
-    assert len(collect(session=Session(), source='open_meteo')['points'])== 15
+    assert len(collect(session=Session(), source='open_meteo')['points'])== 50
 
 
 # ----------------------------------------------------------------- MET Norway
@@ -97,4 +97,4 @@ def test_met_coleta_um_ponto_por_vez_com_user_agent():
         r = collect(session=Session(), source='met_no')
     finally:
         w.parse_met = original
-    assert len(calls) == 15 and len(r['points']) == 15
+    assert len(calls) == 50 and len(r['points']) == 50

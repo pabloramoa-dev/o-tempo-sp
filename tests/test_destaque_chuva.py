@@ -22,7 +22,7 @@ def test_only_highest_rain_closes_video(pauta):
     prev = copy.deepcopy(data)
     beats, cities = pauta(data)
     assert beats[-2]["tipo"] == "gancho"
-    assert beats[-2]["fala"] == "Tatuapé poderá ter até 6 milímetros de chuva amanhã."
+    assert beats[-2]["fala"] == "Maior volume previsto nos pontos acompanhados: 6 milímetros amanhã."
     assert beats[-2]["dados"]["numero"] == "6 mm"
     assert beats[-2]["dados"]["local"] == "Tatuapé"
     assert beats[-1]["tipo"] == "cta"
