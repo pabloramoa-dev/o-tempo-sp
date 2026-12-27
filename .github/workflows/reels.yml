@@ -59,6 +59,12 @@ jobs:
         with:
           path: .cache/mapa_ibge_sp.json
           key: sp-ibge-municipios-v1  # gitleaks:allow (nome do cache do mapa IBGE, não é segredo)
+      # Falha do INMET não para o Reel: o erro fica no log e o vídeo sai sem o bloco.
+      - name: Avisos do INMET válidos para amanhã
+        if: env.TURNO == 'amanhã'
+        continue-on-error: true
+        timeout-minutes: 8
+        run: python fontes_reserva.py -- alerta_amanha output/alerta_amanha.json
       - name: Gerar edição com previsão real
         env:
           OPEN_METEO_API_KEY: ${{ secrets.OPEN_METEO_API_KEY }}

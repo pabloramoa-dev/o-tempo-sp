@@ -65,6 +65,27 @@ def papeis(when):
     return lider, ('bia' if lider == 'bira' else 'bira')
 
 
+def com_aviso(batidas, brief):
+    """Reel das 18h: abre com o aviso do INMET para amanhã (alerta_amanha.py), se houver."""
+    bat = [dict(b, dados=dict(b.get('dados') or {})) for b in batidas]
+    if not brief.get('aviso_amanha'):
+        return bat
+    try:
+        from alerta_completo import abrir_noite
+        # O que sai antes se o vídeo passar de 60 s (limite do Story): dica, chuva e, por último, a abertura.
+        for i, b in enumerate(bat):
+            if b['tipo'] not in ('resumo', 'cta'):
+                b['dados']['ordem_corte'] = 4 if i == 0 else 1 if b['tipo'] == 'frase' else 3
+        novas = abrir_noite(bat, brief['aviso_amanha'])
+        for b in novas:
+            if (b.get('dados') or {}).get('aviso_breve'):
+                b['dados'].update(focus=[], metric='temp', title='AVISO AMARELO DO INMET')
+        return novas
+    except Exception as exc:
+        print('[alerta_amanha] bloco não aplicado:', repr(exc))
+        return [dict(b) for b in batidas]
+
+
 def roteiro_dupla(brief):
     """Batidas da pauta de produção + falante de cada uma."""
     from scripts.produce import pauta
@@ -78,10 +99,9 @@ def roteiro_dupla(brief):
         return dict(tipo=tipo, fala=fala, legenda=fala, dados=dados)
 
     # A previsão entra na primeira fala; sem saudação antes do gancho.
-    bat = []
+    bat = com_aviso(batidas, brief)
     falante = []
-    for k, b in enumerate(batidas):
-        bat.append(dict(b))
+    for k, b in enumerate(bat):
         falante.append(lider if k % 2 == 0 else outro)
     falante[-1] = lider                    # o CTA fica com quem apresenta
     return bat, falante, cidades, lider, outro
@@ -373,6 +393,16 @@ def preparar_dupla(brief, out):
     formato = ('eventos_fim_de_semana' if brief.get('especial_eventos') else
                'amanha_no_rio' if lider == 'bia' else 'rio_antes_de_sair')
     segs, pistas, raw = narrar_dupla(bat, falante, work)
+    if (bat[0].get('dados') or {}).get('estado_aviso') == 'AMANHÃ':   # também vai para o Story: até 60 s
+        from alerta_completo import caber_no_story
+        for _ in range(3):              # corta, narra e mede de novo
+            bat, mudou = caber_no_story(bat, [s['fim'] - s['ini'] for s in segs], teto=59.0 - HF.CAUDA)
+            if not mudou:
+                break
+            print(f'[alerta_amanha] roteiro ajustado para o Story: {len(bat)} batidas')
+            falante = [lider if k % 2 == 0 else outro for k in range(len(bat))]
+            falante[-1] = lider
+            segs, pistas, raw = narrar_dupla(bat, falante, work)
     tempos = [(s['ini'], max(s['ini'] + 0.2, s['fim_fala'])) for s in segs]
     dur = round(segs[-1]['fim'] + HF.CAUDA, 2)
 

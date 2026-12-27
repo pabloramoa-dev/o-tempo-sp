@@ -210,8 +210,8 @@ def render_standard(brief,snap,destination):
         return beats,cities
     produce.pauta=pauta
     def scenes(beats):
-        return [dict(tipo="cta" if b["tipo"]=="cta" else "frase",batidas=[i],
-            id=f"s{i}-"+("cta" if b["tipo"]=="cta" else "frase")) for i,b in enumerate(beats)]
+        tipos=[b["tipo"] if b["tipo"] in ("cta","alerta") else "frase" for b in beats]
+        return [dict(tipo=t,batidas=[i],id=f"s{i}-{t}") for i,t in enumerate(tipos)]
     HF.agrupar_cenas=scenes
     old_legend=C.legenda_html
     def legend(p):

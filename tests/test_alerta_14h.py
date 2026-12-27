@@ -212,19 +212,19 @@ class Alertas14h(unittest.TestCase):
                    cidades=cidades+["Campinas"],inicio=agora.isoformat(),
                    fim=(agora+timedelta(hours=4)).isoformat(),descricao="30 a 60 mm/h")
         beats,legenda,lista=montar([aviso], "São Paulo", "@otemposp", agora, TZ)
-        # Política atual: acima de dez cidades, narrar somente o total
-        # deduplicado; preservar todos os nomes na legenda e lista.
+        # Política atual: acima de dez cidades, narrar o total deduplicado e as
+        # três mais conhecidas; preservar todos os nomes na legenda e lista.
         exemplos=[b for b in beats if b["dados"]["titulo"]!="ORIENTAÇÕES"]
         self.assertTrue(exemplos)
         self.assertEqual(len(beats),3)
         self.assertIn("para 36 cidades",beats[0]["fala"])
         self.assertNotIn("e mais",beats[0]["fala"])
         self.assertIn("laranja",beats[0]["fala"])
-        self.assertNotIn("Campinas",beats[0]["fala"])
+        self.assertIn("Campinas",beats[0]["fala"])      # 27/12/2026: a fala cita 3 cidades conhecidas
         self.assertIn("São José dos Campos",legenda+lista)
         for c in cidades:
             self.assertIn(c,legenda+lista)
-        self.assertNotIn("Santos",beats[0]["fala"])
+        self.assertIn("Santos",beats[0]["fala"])
         self.assertNotIn("36 municípios"," ".join(b["fala"] for b in exemplos))
         self.assertLessEqual(len(legenda),2200)
         self.assertEqual(beats[-1]["fala"].count("um, nove, nove"),1)

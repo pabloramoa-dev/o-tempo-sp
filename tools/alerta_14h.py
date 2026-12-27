@@ -313,6 +313,9 @@ def verificar(agora=None):
     aviso=aviso_oficial_prioritario(avisos,agora)
     if aviso:
         avisos=[aviso]+[a for a in avisos if a is not aviso]
+        if not any(a.get("abrangencia")=="regional_estadual" for a in avisos):
+            from alerta_amanha import completar      # opcional: sem ele o alerta sai igual
+            avisos=completar(avisos,agora,[{"name":n,"latitude":x,"longitude":y} for n,x,y in CONFIG["cidades"]])
         return {"data":agora.date().isoformat(),"emitido_em":agora.isoformat(),
                 "local":CONFIG["label"],"canal":CONFIG["handle"],"uf":CONFIG["uf"],
                 "modelos":[],"url_modelos":FORECAST,"eventos":[{"tipo":a["tipo"],

@@ -12,6 +12,33 @@ def pauta(brief):
     return pauta_de_producao(brief)
 
 
+def aviso_de_amanha(brief):
+    """Aviso do INMET já consultado (alerta_amanha.py). Sem arquivo ou com erro: edição normal."""
+    try:
+        import alerta_amanha as am
+        from datetime import datetime, timedelta
+        dados=json.loads(Path("output/alerta_amanha.json").read_text(encoding="utf-8")).get("alerta_amanha") or {}
+        if not dados.get("data") or dados["data"]!=str(brief["date"])[:10]:
+            return None
+        # Pico só com a chuva de amanhã (o aviso pode começar hoje).
+        ini=datetime.fromisoformat(dados["data"]).replace(tzinfo=am.TZ)
+        locais=[{"name":n,"latitude":x,"longitude":y} for n,x,y in _cidades_do_plantao()]
+        for a in dados.get("graves") or []:
+            recorte=dict(a,inicio=max(datetime.fromisoformat(a["inicio"]),ini).isoformat(),
+                         fim=min(datetime.fromisoformat(a["fim"]),ini+timedelta(days=1)).isoformat())
+            pico=am.pico_dos_modelos([recorte],datetime.now(am.TZ),locais)[0].get("pico")
+            if pico: a["pico"]=pico
+        return {"forecast":{"tomorrow":{"date":brief["date"]}},"alerta_amanha":dados}
+    except Exception as exc:
+        print("[alerta_amanha] edição sem o bloco de alerta:",repr(exc))
+        return None
+
+
+def _cidades_do_plantao():
+    from tools.alerta_14h import CONFIG
+    return CONFIG["cidades"]
+
+
 def run(when):
     advanced=(os.environ.get("SP_FORMATO","dupla").strip().lower()!="solo"
               and os.environ.get("SP_VISUAL","classico").strip().lower()!="classico")
@@ -38,6 +65,15 @@ def run(when):
         if c["point"] in narrated:
             brief["caption"] += f"\n{c['point']}: {c['min_c']:.0f}° a {c['max_c']:.0f}° · {c['rain_mm']:g} mm"
     brief["caption"] += f"\n\nVeja cinco localidades por região no vídeo. Fonte: {source}. Qual a sua cidade?"
+
+    # Aviso do INMET para amanhã: abre o vídeo das 18h e a legenda (que sai sem emojis).
+    from alerta_completo import legenda_noite, sem_emoji
+    brief["aviso_amanha"] = aviso_de_amanha(brief) if when == "amanhã" else None
+    try:
+        brief["caption"] = legenda_noite(brief["caption"], brief["aviso_amanha"])
+    except Exception as exc:
+        print("[alerta_amanha] legenda sem o bloco de alerta:", repr(exc))
+        brief["caption"] = sem_emoji(brief["caption"])
 
     editorial = {
         "previsao": brief["date"], "turno": when,

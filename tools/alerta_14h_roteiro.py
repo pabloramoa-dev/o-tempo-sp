@@ -114,6 +114,7 @@ def horarios_por_cidade(avisos, pronto):
     import re
     from collections import defaultdict
     beats, legenda, lista = pronto
+    if "\nValidade: de " in legenda: return pronto   # alerta completo: cada aviso já traz o seu horário
     ordem={"Extreme":3,"Severe":2,"Moderate":1}
     maior=max((ordem.get(a.get("severidade"),0) for a in avisos),default=0)
     fins=defaultdict(set)
