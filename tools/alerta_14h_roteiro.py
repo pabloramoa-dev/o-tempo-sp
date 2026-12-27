@@ -3,7 +3,7 @@ from datetime import datetime
 from pathlib import Path
 from tools.alerta_14h import validar, TZ
 
-ROTULOS = {"tornado":"risco de tornado","alagamento":"risco de alagamento","inundacao":"risco de inundação","enxurrada":"risco de enxurrada","deslizamento":"risco de deslizamento","granizo":"possibilidade de granizo", "temporal":"risco de temporal",
+ROTULOS = {"calor":"onda de calor", "tornado":"risco de tornado","alagamento":"risco de alagamento","inundacao":"risco de inundação","enxurrada":"risco de enxurrada","deslizamento":"risco de deslizamento","granizo":"possibilidade de granizo", "temporal":"risco de temporal",
            "chuva":"chuva intensa", "vento":"ventos fortes", "ciclone":"risco associado a ciclone"}
 
 def area_oficial(nomes):

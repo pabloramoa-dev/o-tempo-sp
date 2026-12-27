@@ -17,8 +17,8 @@ FORECAST = "https://api.open-meteo.com/v1/forecast"
 MODELOS = ("icon_seamless", "gfs_seamless")
 HOURLY = ("precipitation", "wind_gusts_10m", "weather_code", "temperature_2m")
 NS = {"c":"urn:oasis:names:tc:emergency:cap:1.2"}
-PRIORIDADE = {"tornado":8, "deslizamento":7, "inundacao":6, "alagamento":6, "enxurrada":6, "ciclone":5, "granizo":4, "temporal":3, "chuva":2, "vento":1}
-TIPOS = {"TEMPESTADE":"temporal", "CHUVAS INTENSAS":"chuva",
+PRIORIDADE = {"calor":3, "tornado":8, "deslizamento":7, "inundacao":6, "alagamento":6, "enxurrada":6, "ciclone":5, "granizo":4, "temporal":3, "chuva":2, "vento":1}
+TIPOS = {"ONDA DE CALOR":"calor", "TEMPESTADE":"temporal", "CHUVAS INTENSAS":"chuva",
          "ACUMULADO DE CHUVA":"chuva", "VENDAVAL":"vento", "GRANIZO":"granizo", "CICLONE":"ciclone", "CICLONE EXTRATROPICAL":"ciclone", "CICLONE SUBTROPICAL":"ciclone", "CICLONE TROPICAL":"ciclone"}
 
 def normal(s):
