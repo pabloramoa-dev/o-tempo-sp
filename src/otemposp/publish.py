@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone, timedelta
 from hashlib import sha256
 from pathlib import Path
-from .geo import sectors
+from .geo import cobertura_completa
 from zoneinfo import ZoneInfo
 import json
 import os
@@ -35,7 +35,7 @@ def guard(snapshot: dict, brief: dict, video_url: str):
     if not video_url.startswith('https://'):
         raise RuntimeError('Vídeo precisa estar hospedado em URL HTTPS pública')
     pts = snapshot.get('points', [])
-    if len(pts) != len(sectors()) or {p['sector'] for p in pts} != set(sectors()):
+    if not cobertura_completa(pts):
         raise RuntimeError('Exigida cobertura integral da capital e do litoral')
     try:
         fetched = datetime.fromisoformat(snapshot['fetched_at'].replace('Z','+00:00'))

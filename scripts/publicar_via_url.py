@@ -12,7 +12,7 @@ import requests
 
 from scripts.distribute import Receipt, result
 from scripts.met_forecast import ENDPOINT
-from src.otemposp.geo import sectors
+from src.otemposp.geo import cobertura_completa
 
 
 def conferir_previsao(snap, brief):
@@ -27,9 +27,8 @@ def conferir_previsao(snap, brief):
         snap.get("source_url") != ENDPOINT or
         snap.get("is_fixture") or brief.get("is_fixture") or
         not timedelta(0) <= idade <= timedelta(hours=2) or
-        len(snap["points"]) != len(sectors()) or
-        {p["sector"] for p in snap["points"]} != set(sectors()) or
-        len(brief["cards"]) != len(sectors())):
+        not cobertura_completa(snap["points"]) or
+        not cobertura_completa(brief["cards"])):
         raise ValueError("Boletim vencido, ficticio ou incompleto; envio bloqueado")
 
 

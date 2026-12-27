@@ -50,9 +50,13 @@ def verificar(pacote, probe):
                 erros.append("Convite de compartilhamento não está no encerramento")
             if sum(b.get("tipo") == "cta" for b in batidas) != 1:
                 erros.append("Reel deve ter um único CTA")
-        from ..geo import sectors
-        if len(pacote.get("cidades", [])) != len(sectors()):
-            erros.append("Reel deve apresentar todas as localidades verificadas")
+        from ..geo import GRUPOS, POR_REGIAO
+        cidades = pacote.get("cidades", [])
+        regioes = [c.get("regiao") for c in cidades]
+        if (len({c.get("nome") for c in cidades}) != len(cidades)
+                or len(cidades) != POR_REGIAO * len(GRUPOS)
+                or any(regioes.count(g) != POR_REGIAO for g in GRUPOS)):
+            erros.append("Reel deve apresentar cinco localidades distintas por região")
 
     for i, b in enumerate(batidas):
         if not str(b.get("fala", "")).strip():

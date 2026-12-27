@@ -68,12 +68,27 @@ def display_locations(published_on: date, when: str = 'hoje') -> list[dict]:
         pool = [p for p in locations(2) if sectors()[p['sector']]['group'] == group]
         offset = (published_on.toordinal() + (2 if when == 'amanhã' else 0)) % len(pool)
         for point in pool[offset:] + pool[:offset]:
-            if point['id'] not in {p['id'] for p in rows} and len(rows) < 5:
+            if point['id'] not in {p['id'] for p in rows} and len(rows) < POR_REGIAO:
                 rows.append(dict(point))
-        if len(rows) != 5:
+        if len(rows) != POR_REGIAO:
             raise ValueError(f'Região {group} sem cinco localidades cadastradas')
         selected.extend(rows)
     return selected
+
+
+POR_REGIAO = 5
+
+
+def cobertura_completa(itens: list[dict]) -> bool:
+    """Regra única do boletim diário: todos os setores e cinco locais distintos por região.
+
+    Vale para os pontos da coleta (`name`) e para os cartões do roteiro (`point`).
+    """
+    nomes = [p.get('point') or p.get('name') for p in itens]
+    if not all(nomes) or len(set(nomes)) != len(nomes) or {p.get('sector') for p in itens} != set(sectors()):
+        return False
+    grupos = [sectors()[p['sector']]['group'] for p in itens]
+    return all(grupos.count(g) == POR_REGIAO for g in GRUPOS)
 
 
 def validate() -> None:
