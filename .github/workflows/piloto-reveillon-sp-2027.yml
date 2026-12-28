@@ -1,0 +1,44 @@
+name: Piloto Reveillon SP 2027
+on:
+  push:
+    branches: ["piloto/reveillon-sp-2027"]
+    paths: ["pilotos/reveillon_sp_2027.py", ".github/workflows/piloto-reveillon-sp-2027.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  piloto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      HYPERFRAMES_NO_TELEMETRY: "1"
+      DO_NOT_TRACK: "1"
+      HYPERFRAMES_FFMPEG_PATH: /usr/bin/ffmpeg
+      HYPERFRAMES_FFPROBE_PATH: /usr/bin/ffprobe
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Dependências de áudio
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg espeak-ng
+          pip install numpy soundfile kokoro-onnx
+      - uses: ./.github/actions/setup-hyperframes
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/otemposp_kokoro
+          key: kokoro-reveillon-v1
+      - name: Renderizar um piloto sem publicação
+        run: python pilotos/reveillon_sp_2027.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: piloto-reveillon-sp-2027
+          path: |
+            piloto_output/*.mp4
+            piloto_output/*.jpg
+            piloto_output/*.txt
+            piloto_output/*.json
+          retention-days: 7
