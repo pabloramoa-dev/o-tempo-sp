@@ -54,7 +54,7 @@ template='''<!doctype html><html><head><meta charset="utf-8"><style>
 </style><script src="assets/gsap.min.js"></script></head><body>
 <div id="root" data-composition-id="main" data-start="0" data-duration="__DUR__" data-width="1080" data-height="1920">
 <div class="halo"></div><div class="brand">O TEMPO SP</div><div class="date">31 DEZ 2026 → 2027</div>
-__CARDS__<canvas id="visual" width="980" height="540"></canvas><div id="avatar">__AVATAR__</div><div class="side"><div class="kicker">ESPECIAL DA VIRADA</div><div class="word">SHOWS<br>+ TEMPO</div><div class="small">Copacabana<br>Niterói</div></div><div id="caption"></div><div class="footer">@otemposp • Informações consultadas em 28/12/2026<br>Programação: Prefeituras de São Paulo e Santos</div><div class="bar"></div>
+__CARDS__<canvas id="visual" width="980" height="540"></canvas><div id="avatar">__AVATAR__</div><div class="side"><div class="kicker">ESPECIAL DA VIRADA</div><div class="word">SHOWS<br>+ TEMPO</div><div class="small">Paulista<br>Santos</div></div><div id="caption"></div><div class="footer">@otemposp • Informações consultadas em 28/12/2026<br>Programação: Prefeituras de São Paulo e Santos</div><div class="bar"></div>
 <audio src="assets/narracao.wav" data-start="0" data-duration="__DUR__" data-track-index="20" data-volume="1"></audio></div>
 <script>
 const D=__DATA__;window.__timelines=window.__timelines||{};const tl=gsap.timeline({paused:true});
