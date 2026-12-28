@@ -78,7 +78,7 @@ for j in range(5):
     rain=float(daily[i,j]); caprain=float(daily[0,j]); delta=round(maxs[0,j]-maxs[0,j-1]) if j else 0
     capchange=caprain-float(daily[0,j-1]) if j else 0
     trend=("SEMANA COMEÇA" if j==0 else f"ESQUENTA {delta}°" if delta>=2 else f"REFRESCA {abs(delta)}°" if delta<=-2 else "TEMPERATURA ESTÁVEL")
-    raintrend=("CHUVA NA CAPITAL" if j==0 else "MAIS CHUVA NA CAPITAL" if capchange>=2 else "MENOS CHUVA NA CAPITAL" if capchange<=-2 else "CHUVA PARECIDA NA CAPITAL")
+    raintrend=(("COM CHUVA" if caprain>=2 else "POUCA CHUVA") if j==0 else "MAIS CHUVA" if capchange>=2 else "MENOS CHUVA" if capchange<=-2 else "CHUVA PARECIDA")
     morning=float(ctemp[0,j,6:10].min())
     tip="LEVE GUARDA-CHUVA" if caprain>=2 else "ROUPA LEVE E ÁGUA" if maxs[0,j]>=30 else "CASACO LEVE CEDO" if morning<=19 else "CONFIRA ANTES DE SAIR"
     clothing="casaco leve cedo" if morning<=19 else "roupa leve e água" if maxs[0,j]>=30 else ""
@@ -122,17 +122,19 @@ phrases=[intro]
 for j,n in enumerate(notes):
     i=n["i"]; delta=n["delta"]
     change=("começa com" if j==0 else "esquenta, chegando a" if delta>=2 else "refresca, com" if delta<=-2 else "segue com")
-    base=f"{dayname[j].capitalize()}, na capital, {change} {round(maxs[0,j])} graus."
+    # "na capital" é dito uma única vez, na segunda-feira; o quadro já traz "CAPITAL PAULISTA".
+    base=f"{dayname[j].capitalize()}{', na capital,' if j==0 else ''} {change} {round(maxs[0,j])} graus."
     # Explicit location for rainfall and advice. Keep voice short enough for the 9.6s scene.
-    captext=(f" Na capital, chuva mais provável à {periods[n['cq']][0]}." if n["caprain"]>=2 else " Na capital, pouca chuva prevista.")
+    captext=(f" chuva mais provável à {periods[n['cq']][0]}." if n["caprain"]>=2 else (" Pouca chuva prevista." if j%2==0 else " A chuva deve ser pouca."))
     # correct grammar and avoid calling modeled amount a probability
-    captext=captext.replace("chuva mais provável à manhã","mais chuva pela manhã").replace("chuva mais provável à madrugada","mais chuva de madrugada").replace("chuva mais provável à tarde","mais chuva à tarde").replace("chuva mais provável à noite","mais chuva à noite")
+    captext=captext.replace("chuva mais provável à manhã","Mais chuva pela manhã").replace("chuva mais provável à madrugada","Mais chuva de madrugada").replace("chuva mais provável à tarde","Mais chuva à tarde").replace("chuva mais provável à noite","Mais chuva à noite")
     if n["caprain"]>=2: advice=" Leve guarda-chuva."
     elif n["clothing"]: advice=" "+("Use casaco leve cedo." if n["clothing"].startswith("casaco") else "Use roupa leve e beba água.")
     else: advice=""
     if n["sunperiod"]: captext+=" Sol "+n["sunperiod"]+"."
-    phrases.append(base+captext+advice+(f" Em {CITIES[i][0]}, {round(n['rain'])} milímetros, com maior volume "+("pela manhã" if n["q"]==1 else "à tarde" if n["q"]==2 else "à noite" if n["q"]==3 else "de madrugada")+"." if n["rain"]>=1 else " Pouca chuva nos pontos analisados."))
-phrases.append(f"Na capital, {dayname[hot]} é mais quente e {dayname[best]} tem menos chuva prevista. Digite o nome da sua cidade aqui embaixo que eu te envio a previsão atualizada.")
+    phrases.append(base+captext+advice+((" No dia," if i==0 else f" Já em {CITIES[i][0]},")+f" {round(n['rain'])} milímetro{'s' if round(n['rain'])!=1 else ''}, com maior volume "+("pela manhã" if n["q"]==1 else "à tarde" if n["q"]==2 else "à noite" if n["q"]==3 else "de madrugada")+"." if n["rain"]>=1 else " Nas outras cidades analisadas, também chove pouco."))
+resumo=f"{dayname[hot].capitalize()} é o dia mais quente e "+("também o de menos chuva prevista." if hot==best else f"{dayname[best]} tem menos chuva prevista.")
+phrases.append(resumo+" Digite o nome da sua cidade aqui embaixo que eu te envio a previsão atualizada.")
 (OUT/"analise.json").write_text(json.dumps({"notes":notes,"phrases":phrases},ensure_ascii=False,indent=2))
 model=Kokoro(*garantir_modelo())
 voices=["pf_dora:0.85+af_heart:0.15","pm_alex:0.82+pm_santa:0.18"]
@@ -313,12 +315,12 @@ for frame in range(TOTAL_FRAMES):
     if 1<=seg<=5:
         n=notes[j]
         txt(d,(42,1470),f'{round(mins[0,j])}° / {round(maxs[0,j])}°',58)
-        txt(d,(42,1537),f'{n["caprain"]:.1f} mm no dia na capital',28,"#bde8ff")
+        txt(d,(42,1537),f'{n["caprain"]:.1f} mm no dia',28,"#bde8ff")
         txt(d,(42,1572),n["tip"],30,"#ffdc85")
         if n["caprain"]>=2:
             extra="Mais chuva: "+periods[n["cq"]][0]
             if n["driest"]:extra+="  |  Menos chuva: "+n["driest"]
-        else:extra="Pouca chuva prevista na capital"
+        else:extra="Pouca chuva prevista"
         txt(d,(42,1610),extra,25)
     elif seg==0:
         if prior is not None:
@@ -331,7 +333,7 @@ for frame in range(TOTAL_FRAMES):
             txt(d,(42,1520),"Veja a tendência dos próximos dias",28)
     else:
         txt(d,(42,1470),f"MAIS QUENTE: {NAMES[hot]}  {round(maxs[0,hot])}°",38,"#ffdc85")
-        txt(d,(42,1525),f"MENOS CHUVA NA CAPITAL: {NAMES[best]}",34,"#bde8ff")
+        txt(d,(42,1525),f"MENOS CHUVA: {NAMES[best]}",34,"#bde8ff")
         txt(d,(42,1580),f"PICO REGIONAL: {NAMES[peak]}  {round(daily.max(axis=0)[peak])} mm",30)
     draw_cast(im,d,seg,t)
     # Compact animated trend graph and temperatures; does not cover the map.

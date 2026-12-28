@@ -78,7 +78,7 @@ for j in range(2):
     rain=float(daily[i,j]); caprain=float(daily[0,j]); delta=round(maxs[0,j]-maxs[0,j-1]) if j else 0
     capchange=caprain-float(daily[0,j-1]) if j else 0
     trend=("FIM DE SEMANA COMEÇA" if j==0 else f"ESQUENTA {delta}°" if delta>=2 else f"REFRESCA {abs(delta)}°" if delta<=-2 else "TEMPERATURA ESTÁVEL")
-    raintrend=("CHUVA NA CAPITAL" if j==0 else "MAIS CHUVA NA CAPITAL" if capchange>=2 else "MENOS CHUVA NA CAPITAL" if capchange<=-2 else "CHUVA PARECIDA NA CAPITAL")
+    raintrend=(("COM CHUVA" if caprain>=2 else "POUCA CHUVA") if j==0 else "MAIS CHUVA" if capchange>=2 else "MENOS CHUVA" if capchange<=-2 else "CHUVA PARECIDA")
     morning=float(ctemp[0,j,6:10].min())
     tip="LEVE GUARDA-CHUVA" if caprain>=2 else "ROUPA LEVE E ÁGUA" if maxs[0,j]>=30 else "CASACO LEVE CEDO" if morning<=19 else "CONFIRA ANTES DE SAIR"
     clothing="casaco leve cedo" if morning<=19 else "roupa leve e água" if maxs[0,j]>=30 else ""
@@ -124,11 +124,14 @@ phrases=["Vai à praia, correr ou passear ao ar livre? Veja a previsão do fim d
 scenes=[dict(kind="intro",j=0,i=0)]
 for j,n in enumerate(notes):
     i=n["i"]
-    first=f"{dayname[j].capitalize()}, na capital, de {round(mins[0,j])} a {round(maxs[0,j])} graus."
+    # "na capital" é dito uma única vez, no primeiro dia; o quadro já traz "CAPITAL PAULISTA".
+    faixa=f"de {round(mins[0,j])} a {round(maxs[0,j])} graus."
+    first=f"Sábado, na capital, {faixa}" if j==0 else f"No domingo, os termômetros vão {faixa}"
     period=["de madrugada","pela manhã","à tarde","à noite"][n["cq"]]
-    rain=f" Mais chuva {period}. Leve guarda-chuva." if n["caprain"]>=2 else " Pouca chuva prevista na capital."
+    rain=f" Mais chuva {period}. Leve guarda-chuva." if n["caprain"]>=2 else (" Pouca chuva prevista." if j==0 else " A chuva deve ser pouca.")
     if n["sunperiod"]:rain+=" Aberturas de sol "+n["sunperiod"]+"."
-    reg=f" Em {CITIES[i][0]}, previsão de {round(n['rain'])} milímetros no dia." if n["rain"]>=1 else " Pouca chuva nos pontos analisados."
+    mm=round(n["rain"]); volume="é esperado 1 milímetro" if mm==1 else f"são esperados {mm} milímetros"
+    reg=" Nas outras cidades analisadas, também chove pouco." if n["rain"]<1 else f" No dia, {volume}." if i==0 else f" Já em {CITIES[i][0]}, {volume} no dia."
     if j==1:first+=f" Em relação ao sábado, {comparison}."
     phrases.append(first+rain+reg)
     scenes.append(dict(kind="dia",j=j,i=i))
@@ -325,9 +328,9 @@ for frame in range(TOTAL_FRAMES):
     if kind=="dia":
         n=notes[j]
         txt(d,(42,1470),f'{round(mins[0,j])}° / {round(maxs[0,j])}°',58)
-        txt(d,(42,1537),f'{n["caprain"]:.1f} mm no dia na capital',28,"#bde8ff")
+        txt(d,(42,1537),f'{n["caprain"]:.1f} mm no dia',28,"#bde8ff")
         txt(d,(42,1572),n["tip"],30,"#ffdc85")
-        txt(d,(42,1610),"Mais chuva: "+periods[n["cq"]][0] if n["caprain"]>=2 else "Pouca chuva prevista na capital",25)
+        txt(d,(42,1610),"Mais chuva: "+periods[n["cq"]][0] if n["caprain"]>=2 else "Pouca chuva prevista",25)
     elif kind in ("praia","esporte"):
         txt(d,(42,1470),"PRAIA" if kind=="praia" else "ESPORTE AO AR LIVRE",38,"#ffdc85")
         txt(d,(42,1518),CITIES[ci][0],34)
