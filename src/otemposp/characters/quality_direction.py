@@ -5,6 +5,12 @@ import json
 from pathlib import Path
 
 
+def abre_com_aviso(batida):
+    """Abertura do Reel das 18h com o aviso do INMET para amanhã (alerta_completo.abrir_noite)."""
+    return (batida.get("tipo") == "alerta"
+            and (batida.get("dados") or {}).get("estado_aviso") == "AMANHÃ")
+
+
 def verificar(pacote, probe):
     batidas = pacote.get("batidas", [])
     plano = pacote.get("direcao", [])
@@ -36,7 +42,8 @@ def verificar(pacote, probe):
         if dupla:
             # Formato em dupla: o gancho na primeira fala, o CTA
             # com quem apresenta e a despedida de quem acompanha no fim.
-            if not batidas or batidas[0].get("tipo") != "gancho":
+            # No Reel das 18h, o aviso laranja/vermelho do INMET para amanhã também abre o vídeo.
+            if not batidas or not (batidas[0].get("tipo") == "gancho" or abre_com_aviso(batidas[0])):
                 erros.append("Dupla sem gancho meteorológico na primeira fala")
             ctas = [i for i, b in enumerate(batidas) if b.get("tipo") == "cta"]
             if ctas != [len(batidas) - 1]:

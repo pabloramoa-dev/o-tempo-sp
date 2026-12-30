@@ -55,3 +55,24 @@ def test_cidade_faltando_continua_bloqueada():
     with pytest.raises(ValueError):
         conferir_previsao(snap, brief)
     assert not cobertura_completa(locations(1))
+
+
+def _com_alerta(monkeypatch, estado):
+    import alerta_completo as AC
+    novas = [dict(tipo='alerta', fala=f, legenda=f, dados=dict(estado_aviso=estado, destaque_local=True))
+             for f in ('Amanhã tem alerta vermelho de onda de calor.', 'Vale até o fim do dia.')]
+    monkeypatch.setattr(AC, 'batidas_noite', lambda snapshot: [dict(b) for b in novas])
+    _, brief = boletim('amanhã')
+    return dict(brief, aviso_amanha={'alerta_amanha': {}})
+
+
+def test_reel_das_18h_abrindo_com_aviso_do_inmet_passa(monkeypatch):
+    """28 e 29/12/2026: a trava só aceitava 'gancho' e barrou o Reel com alerta vermelho."""
+    erros, pacote, _ = erros_qa(_com_alerta(monkeypatch, 'AMANHÃ'))
+    assert pacote['batidas'][0]['tipo'] == 'alerta'
+    assert erros == []
+
+
+def test_alerta_que_nao_e_de_amanha_nao_abre_o_boletim(monkeypatch):
+    erros, _, _ = erros_qa(_com_alerta(monkeypatch, 'VIGENTE'))
+    assert any('sem gancho' in e for e in erros)
