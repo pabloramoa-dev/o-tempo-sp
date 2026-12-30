@@ -19,6 +19,7 @@ on:
     - cron: '40 11 * * *'  # 08:40 America/Sao_Paulo
     - cron: '40 21 * * *'  # 18:40 America/Sao_Paulo
     - cron: '40 22 * * *'  # 19:40 America/Sao_Paulo
+    - cron: '10 0 * * *'   # 21:10 BRT: última recuperação
 
 permissions:
   contents: read
@@ -41,7 +42,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SCHEDULE_CRON: ${{ github.event.schedule }}
           JANELA_MANHA: "06:00-09:30"
-          JANELA_NOITE: "17:50-20:30"
+          JANELA_NOITE: "18:00-22:45"
           ADAPTADOR: "arquivo_por_edicao"
           WORKFLOW_MANHA: "reels.yml"
           WORKFLOW_NOITE: "reels.yml"
