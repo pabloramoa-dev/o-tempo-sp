@@ -100,6 +100,12 @@ def roteiro_dupla(brief):
 
     # A previsão entra na primeira fala; sem saudação antes do gancho.
     bat = com_aviso(batidas, brief)
+    if brief.get('confirmacao'):
+        from previsto_confirmado import inserir
+        bat = inserir(bat, brief['confirmacao'])
+        for b in bat:
+            if b['dados'].get('previsto_confirmado'):
+                b['dados'].update(focus=[], metric='temp', title='PREVISTO E CONFIRMADO')
     falante = []
     for k, b in enumerate(bat):
         falante.append(lider if k % 2 == 0 else outro)
@@ -472,6 +478,9 @@ def render_brief_dupla(brief, destino, qualidade='standard'):
     """Mesma interface do scripts.produce.render_brief (formato solo)."""
     out = Path(destino)
     pacote, bat = preparar_dupla(brief, out)
+    if not brief.get('is_fixture'):     # vai no recibo da publicação (publicar_via_url.py)
+        from previsto_confirmado import no_registro
+        bat[0] = dict(bat[0], registro_previsto=no_registro({}, bat, brief.get('aviso_amanha'), brief.get('confirmacao')))
     out.with_suffix('.json').write_text(json.dumps(bat, ensure_ascii=False, indent=2))
     out.with_suffix('.txt').write_text(brief['caption'])
     return HF.renderizar(out, pacote, qualidade)
