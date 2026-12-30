@@ -74,6 +74,10 @@ def run(when):
     except Exception as exc:
         print("[alerta_amanha] legenda sem o bloco de alerta:", repr(exc))
         brief["caption"] = sem_emoji(brief["caption"])
+    # O alerta que abriu as 18h aconteceu? O vídeo diz depois dos quadros (previsto_confirmado.py).
+    import previsto_confirmado as pc
+    brief["confirmacao"] = pc.tentar("manha" if when == "hoje" else "noite")
+    brief["caption"] = pc.na_legenda(brief["caption"], brief["confirmacao"])
 
     editorial = {
         "previsao": brief["date"], "turno": when,

@@ -131,7 +131,7 @@ def publicar():
                 b = json.loads(video.with_suffix(".json").read_text(encoding="utf-8"))[0]
                 recibo.data["retencao"] = {"versao": "gancho_factual_v2",
                     "gancho": b.get("fala"), "tema": b.get("dados", {}).get("tema") or ("chuva" if "chuva" in b.get("fala", "").lower() else "nao_classificado"),
-                    "turno": "manha" if quando == "hoje" else "noite"}
+                    "turno": "manha" if quando == "hoje" else "noite", **(b.get("registro_previsto") or {})}
             except (OSError, ValueError, TypeError, KeyError, IndexError):
                 pass
         recibo.save()
