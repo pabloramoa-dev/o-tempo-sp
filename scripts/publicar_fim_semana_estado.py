@@ -1,5 +1,6 @@
 """Publicador de fim de semana exclusivo @otemposp; estado persistido antes de media_publish."""
 import datetime as dt, json, os, re, subprocess, time
+import localizacao_capital
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import requests
@@ -71,7 +72,7 @@ if not video_url.startswith(prefix) or not cover_url.startswith(prefix):
     raise SystemExit("URL de mídia inesperada")
 for attempt in range(3):
     if not rec.get("container"):
-        cid=str(post(uid+"/media",{"media_type":"REELS","video_url":video_url,"cover_url":cover_url,"caption":caption,"share_to_feed":"true","is_ai_generated":"true"})["id"])
+        cid=str(localizacao_capital.criar(lambda c: post(uid+"/media",c),{"media_type":"REELS","video_url":video_url,"cover_url":cover_url,"caption":caption,"share_to_feed":"true","is_ai_generated":"true"})["id"])
         if not cid.isdecimal():raise RuntimeError("Container inválido")
         rec.update(container=cid,status="processing");save()
     cid=rec["container"]

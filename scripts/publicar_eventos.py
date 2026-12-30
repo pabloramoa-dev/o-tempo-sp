@@ -7,6 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
+import localizacao_capital
 import requests
 
 TZ = ZoneInfo("America/Sao_Paulo")
@@ -52,7 +53,7 @@ def publish():
     if any("EVENTOS SP | " + edition in item.get("caption", "") for item in posts.get("data", [])):
         print("Ja existe Reel confirmado para esta edicao; nao duplicar.")
         return
-    container = request("POST", user + "/media", data={
+    container = localizacao_capital.criar(lambda c: request("POST", user + "/media", data=c), {
         "media_type":"REELS", "video_url":url, "caption":caption, "share_to_feed":"true","is_ai_generated":"true"
     })["id"]
     for _ in range(90):

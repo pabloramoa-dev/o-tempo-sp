@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
+import localizacao_capital
 import requests
 
 from scripts.distribute import Receipt, result
@@ -94,7 +95,7 @@ def publicar():
         pedido = {"media_type": tipo, "video_url": url}
         if tipo == "REELS":
             pedido.update(caption=brief["caption"], share_to_feed="true",is_ai_generated="true")
-        container = post(usuario + "/media", pedido)["id"]
+        container = localizacao_capital.criar(lambda c: post(usuario + "/media", c), pedido)["id"]
         recibo.data = {"container": container, "metodo": "video_url"}
         recibo.save()
         for tentativa in range(90):

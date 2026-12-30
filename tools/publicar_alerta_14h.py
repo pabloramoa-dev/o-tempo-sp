@@ -4,6 +4,7 @@ Para canais privados usa upload resumível, sem exposição do vídeo no GitHub.
 import argparse, json, os, re, time
 from pathlib import Path
 from urllib.parse import urlparse
+import localizacao_capital
 import requests
 from tools.alerta_14h import validar
 
@@ -158,7 +159,7 @@ def main():
         if tipo=="REELS" and args.capa_url: pedido["cover_url"]=args.capa_url
         if url or args.video_url: pedido["video_url"]=url or args.video_url
         else: pedido["upload_type"]="resumable"
-        container=str(post(uid+"/media",pedido)["id"])
+        container=str(localizacao_capital.criar(lambda c: post(uid+"/media",c),pedido)["id"])
         if not container.isdecimal(): raise ValueError("Container inválido")
         if not (url or args.video_url):
             rec[slot+"_container"]=container
