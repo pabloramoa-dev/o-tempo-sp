@@ -64,7 +64,7 @@ jobs:
           if p.exists():
               r=json.loads(p.read_text())
               with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
-                  print('## Alerta 11h —',r['local'],file=f)
+                  print('## Alerta 14h —',r['local'],file=f)
                   print('Publicar:',r['publicar'],file=f)
                   print('Origem:',r['modo'],file=f)
                   print('Evento:',r['eventos'][:1],file=f)
@@ -172,6 +172,22 @@ jobs:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           META_GRAPH_VERSION: ${{ vars.META_GRAPH_VERSION || 'v26.0' }}
         run: |
+          set -euo pipefail
+          # Publicação regular somente na janela das 14h, inclusive dispatch externo.
+          python - <<'PY'
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          import time
+          now = datetime.now(ZoneInfo('America/Sao_Paulo'))
+          target = now.replace(hour=14, minute=0, second=0, microsecond=0)
+          delay = (target - now).total_seconds()
+          if delay > 1200 or delay <= -3600:
+              raise SystemExit('Publicação bloqueada: fora da janela das 14h BRT')
+          time.sleep(max(0, delay))
+          if datetime.now(ZoneInfo('America/Sao_Paulo')).hour != 14:
+              raise SystemExit('Publicação bloqueada: janela encerrada')
+          PY
+          ALERTA_EDICAO=''
           dia=$(TZ=America/Sao_Paulo date +%F)
           # Conferir a validade ANTES de reservar o dia: aviso vencido não pode travar a próxima tentativa.
           python -c 'import json;from tools.alerta_14h import validar;validar(json.load(open("output/alertas/consulta.json")))'
@@ -209,7 +225,7 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add data/alertas_14h_publicados.json
           git diff --cached --quiet && exit 0
-          git commit -m 'Recibos do plantão 11h [skip ci]'
+          git commit -m 'Recibos do resumo 14h [skip ci]'
           git pull --rebase && git push
       - name: Apagar Release somente após Meta confirmar ambas as publicações
         if: steps.publicar.outcome == 'success' && steps.release.outputs.tag != ''
