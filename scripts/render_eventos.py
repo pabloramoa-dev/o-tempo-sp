@@ -23,12 +23,7 @@ def frase_clima(s):
         clima = f"possibilidade de chuva, {chuva} por cento"
     else:
         clima = f"chance de chuva de {chuva} por cento"
-    dica = ("Leve capa de chuva!" if chuva >= 40 else
-            "Leve um agasalho!" if t <= 18 else
-            "Leve água!" if t >= 30 else "Confira o tempo antes de sair!")
-    if raj >= 50:
-        dica = "Atenção às rajadas de vento. Siga as orientações do evento!"
-    return t, clima, dica
+    return t, clima, f"Rajadas de até {raj} quilômetros por hora." if raj >= 50 else ""
 
 def pauta_video(data):
     eventos = data["eventos"]
@@ -52,7 +47,8 @@ def pauta_video(data):
                 f"com {t} graus e {clima}.")
         add(quem, "gancho", fala, numero=f"{t}°", sub=f"{dia.upper()} {dt:%Hh} • {lugar_curto}",
             local=e["evento"])
-        add("bira" if quem == "bia" else "bia", "nenhum", dica)
+        if dica:
+            add("bira" if quem == "bia" else "bia", "nenhum", dica)
         cidades.append({"nome": lugar_curto, "min": t, "max": t,
                         "chuva_mm": s["chuva_mm_na_hora"]})
     add("bia", "cta", "Digite o nome da sua cidade aqui embaixo que eu te envio a previsão atualizada.",

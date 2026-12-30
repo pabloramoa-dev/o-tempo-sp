@@ -190,21 +190,6 @@ def render_standard(brief,snap,destination):
             if peak["rain"]>=.2:
                 fala=f"Em {wet['nome']}, o maior volume por hora está previsto por volta das {peak['hour']} horas."
                 beats.insert(-1,dict(tipo="frase",fala=fala,legenda=fala,dados=dict(focus=[wet["nome"]],metric="hourly",title="CHUVA AO LONGO DO DIA")))
-        # Boletim útil: uma dica prática falada e CTA curto.
-        dicas=[]
-        if hot["max"]>=32 or (sens_max or 0)>=32:
-            dicas.append("beba água")
-        if uv_max is not None and uv_max>=8:
-            dicas.append("use protetor")
-        pico_h=_pico_chuva(wet)
-        if pico_h is not None:
-            dicas.append("leve guarda-chuva se for sair "+_periodo(pico_h))
-        elif wet["chuva_mm"]>=1:
-            dicas.append("leve guarda-chuva")
-        if dicas:
-            fala=((", ".join(dicas[:-1])+" e "+dicas[-1]) if len(dicas)>1 else dicas[0])+"."
-            fala=fala[0].upper()+fala[1:]
-            beats.insert(-1,dict(tipo="frase",fala=fala,legenda=fala,dados=dict(focus=[hot["nome"]],metric="temp",title="DICA DO DIA")))
         from fala_final import FALA_FINAL
         beats[-1]["fala"]=beats[-1]["legenda"]=FALA_FINAL
         return beats,cities

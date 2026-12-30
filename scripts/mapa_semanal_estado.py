@@ -80,9 +80,8 @@ for j in range(5):
     trend=("SEMANA COMEÇA" if j==0 else f"ESQUENTA {delta}°" if delta>=2 else f"REFRESCA {abs(delta)}°" if delta<=-2 else "TEMPERATURA ESTÁVEL")
     raintrend=(("COM CHUVA" if caprain>=2 else "POUCA CHUVA") if j==0 else "MAIS CHUVA" if capchange>=2 else "MENOS CHUVA" if capchange<=-2 else "CHUVA PARECIDA")
     morning=float(ctemp[0,j,6:10].min())
-    tip="LEVE GUARDA-CHUVA" if caprain>=2 else "ROUPA LEVE E ÁGUA" if maxs[0,j]>=30 else "CASACO LEVE CEDO" if morning<=19 else "CONFIRA ANTES DE SAIR"
-    clothing="casaco leve cedo" if morning<=19 else "roupa leve e água" if maxs[0,j]>=30 else ""
-    if caprain>=2 and clothing: tip="GUARDA-CHUVA + "+("CASACO LEVE" if morning<=19 else "ROUPA LEVE")
+    tip=f"CHUVA NA CAPITAL: {caprain:.1f} mm"
+    clothing=""
     bestp=min([1,2],key=lambda k:cp[k])
     driest=periods[bestp][0] if cp[bestp]<=.5 and caprain>=1 else ""
     sunny=[h for h in range(7,18) if cloud[0,j,h]<=35 and cr[h]<.1]
@@ -128,11 +127,8 @@ for j,n in enumerate(notes):
     captext=(f" chuva mais provável à {periods[n['cq']][0]}." if n["caprain"]>=2 else (" Pouca chuva prevista." if j%2==0 else " A chuva deve ser pouca."))
     # correct grammar and avoid calling modeled amount a probability
     captext=captext.replace("chuva mais provável à manhã","Mais chuva pela manhã").replace("chuva mais provável à madrugada","Mais chuva de madrugada").replace("chuva mais provável à tarde","Mais chuva à tarde").replace("chuva mais provável à noite","Mais chuva à noite")
-    if n["caprain"]>=2: advice=" Leve guarda-chuva."
-    elif n["clothing"]: advice=" "+("Use casaco leve cedo." if n["clothing"].startswith("casaco") else "Use roupa leve e beba água.")
-    else: advice=""
     if n["sunperiod"]: captext+=" Sol "+n["sunperiod"]+"."
-    phrases.append(base+captext+advice+((" No dia," if i==0 else f" Já em {CITIES[i][0]},")+f" {round(n['rain'])} milímetro{'s' if round(n['rain'])!=1 else ''}, com maior volume "+("pela manhã" if n["q"]==1 else "à tarde" if n["q"]==2 else "à noite" if n["q"]==3 else "de madrugada")+"." if n["rain"]>=1 else " Nas outras cidades analisadas, também chove pouco."))
+    phrases.append(base+captext+((" No dia," if i==0 else f" Já em {CITIES[i][0]},")+f" {round(n['rain'])} milímetro{'s' if round(n['rain'])!=1 else ''}, com maior volume "+("pela manhã" if n["q"]==1 else "à tarde" if n["q"]==2 else "à noite" if n["q"]==3 else "de madrugada")+"." if n["rain"]>=1 else " Nas outras cidades analisadas, também chove pouco."))
 resumo=f"{dayname[hot].capitalize()} é o dia mais quente e "+("também o de menos chuva prevista." if hot==best else f"{dayname[best]} tem menos chuva prevista.")
 phrases.append(resumo+" Digite o nome da sua cidade aqui embaixo que eu te envio a previsão atualizada.")
 (OUT/"analise.json").write_text(json.dumps({"notes":notes,"phrases":phrases},ensure_ascii=False,indent=2))

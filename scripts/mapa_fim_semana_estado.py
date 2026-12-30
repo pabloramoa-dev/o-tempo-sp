@@ -80,9 +80,8 @@ for j in range(2):
     trend=("FIM DE SEMANA COMEÇA" if j==0 else f"ESQUENTA {delta}°" if delta>=2 else f"REFRESCA {abs(delta)}°" if delta<=-2 else "TEMPERATURA ESTÁVEL")
     raintrend=(("COM CHUVA" if caprain>=2 else "POUCA CHUVA") if j==0 else "MAIS CHUVA" if capchange>=2 else "MENOS CHUVA" if capchange<=-2 else "CHUVA PARECIDA")
     morning=float(ctemp[0,j,6:10].min())
-    tip="LEVE GUARDA-CHUVA" if caprain>=2 else "ROUPA LEVE E ÁGUA" if maxs[0,j]>=30 else "CASACO LEVE CEDO" if morning<=19 else "CONFIRA ANTES DE SAIR"
-    clothing="casaco leve cedo" if morning<=19 else "roupa leve e água" if maxs[0,j]>=30 else ""
-    if caprain>=2 and clothing: tip="GUARDA-CHUVA + "+("CASACO LEVE" if morning<=19 else "ROUPA LEVE")
+    tip=f"CHUVA NA CAPITAL: {caprain:.1f} mm"
+    clothing=""
     bestp=min([1,2],key=lambda k:cp[k])
     driest=periods[bestp][0] if cp[bestp]<=.5 and caprain>=1 else ""
     sunny=[h for h in range(7,18) if cloud[0,j,h]<=35 and cr[h]<.1]
@@ -128,7 +127,7 @@ for j,n in enumerate(notes):
     faixa=f"de {round(mins[0,j])} a {round(maxs[0,j])} graus."
     first=f"Sábado, na capital, {faixa}" if j==0 else f"No domingo, os termômetros vão {faixa}"
     period=["de madrugada","pela manhã","à tarde","à noite"][n["cq"]]
-    rain=f" Mais chuva {period}. Leve guarda-chuva." if n["caprain"]>=2 else (" Pouca chuva prevista." if j==0 else " A chuva deve ser pouca.")
+    rain=f" Mais chuva {period}." if n["caprain"]>=2 else (" Pouca chuva prevista." if j==0 else " A chuva deve ser pouca.")
     if n["sunperiod"]:rain+=" Aberturas de sol "+n["sunperiod"]+"."
     mm=round(n["rain"]); volume="é esperado 1 milímetro" if mm==1 else f"são esperados {mm} milímetros"
     reg=" Nas outras cidades analisadas, também chove pouco." if n["rain"]<1 else f" No dia, {volume}." if i==0 else f" Já em {CITIES[i][0]}, {volume} no dia."
@@ -138,12 +137,12 @@ for j,n in enumerate(notes):
 for kind,label,choice,group in [("praia","Praia",beach,coast),("esporte","Esporte ao ar livre",outdoor,sport)]:
     if choice:
         i,j,start,end=choice["i"],choice["j"],choice["start"],choice["end"]
-        phrases.append(f"{label}? Em {CITIES[i][0]}, {dayname[j]}, entre {start} e {end} horas, aparece uma janela com pouca chuva prevista. "+("Use protetor solar e confira as condições do mar e a balneabilidade." if kind=="praia" else "Leve água e interrompa a atividade se ouvir trovões."))
+        phrases.append(f"{label}? Em {CITIES[i][0]}, {dayname[j]}, entre {start} e {end} horas, aparece uma janela com pouca chuva prevista.")
         scenes.append(dict(kind=kind,**choice))
     else:
-        phrases.append(f"{label}? Não encontramos uma janela de três horas com condições favoráveis nos locais avaliados. Confira a previsão atualizada antes de sair.")
+        phrases.append(f"{label}? Não encontramos uma janela de três horas com condições favoráveis nos locais avaliados.")
         scenes.append(dict(kind=kind,j=0,i=group[0],start=None,end=None))
-phrases.append("A previsão ainda pode mudar. Confira os avisos oficiais antes de sair. Digite o nome da sua cidade aqui embaixo que eu te envio a previsão atualizada.")
+phrases.append("A previsão ainda pode mudar. Digite o nome da sua cidade aqui embaixo que eu te envio a previsão atualizada.")
 scenes.append(dict(kind="fim",j=1,i=0))
 (OUT/"analise.json").write_text(json.dumps({"dates":DAYS,"notes":notes,"phrases":phrases,"scenes":scenes,"comparison":comparison},ensure_ascii=False,indent=2))
 model=Kokoro(*garantir_modelo())
