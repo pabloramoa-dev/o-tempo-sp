@@ -87,6 +87,13 @@ jobs:
         env:
           OPEN_METEO_API_KEY: ${{ secrets.OPEN_METEO_API_KEY }}
         run: python -m scripts.live "$TURNO"
+      - name: Relatório de ritmo e som (só informa)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          V=output/bia.mp4; [ "$TURNO" = "hoje" ] && V=output/bira.mp4
+          python tools/ritmo/relatorio.py "$V" --pacote hyperframes/build/pacote.json --out output/ritmo --nome sp
+          cat output/ritmo/RELATORIO.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: boletim-${{ env.TURNO }}
