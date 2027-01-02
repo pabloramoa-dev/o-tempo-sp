@@ -1,0 +1,76 @@
+name: Publicar Reel aprovado - passeios em SP 2027
+on:
+  push:
+    branches: ['publicar/passeios-sp-2027']
+    paths: ['.github/workflows/publicar-passeios-sp-2027.yml']
+permissions:
+  contents: write
+concurrency:
+  group: instagram-otemposp
+  cancel-in-progress: false
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: midia-passeios-sp-2027
+      PASTA: publicacoes/passeios-sp-2027
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install 'requests>=2.32,<3'
+      - name: Hospedar a mídia aprovada
+        run: |
+          echo "8d8a8554d4f5f285f520ee41b15128a6362ab7a75b7b255743f137e91567b15b  $PASTA/REEL.mp4" | sha256sum -c
+          test "$(TZ=America/Sao_Paulo date +%F)" = "2027-01-02"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" "$PASTA/REEL.mp4" "$PASTA/CAPA.jpg" --target "$GITHUB_SHA" --prerelease --title "Passeios em SP 2027" --notes "Mídia do Reel aprovado"
+      - name: Publicar uma única vez
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          META_GRAPH_VERSION: ${{ vars.META_GRAPH_VERSION || 'v26.0' }}
+          META_GRAPH_HOST: ${{ vars.META_GRAPH_HOST }}
+        run: |
+          python - <<'PY'
+          import os, json, time, requests
+          from pathlib import Path
+          import localizacao_capital as loc
+          user, token = os.environ["IG_USER_ID"].strip(), os.environ["IG_ACCESS_TOKEN"].strip()
+          host = os.getenv("META_GRAPH_HOST") or ("graph.facebook.com" if token.startswith("EAA") else "graph.instagram.com")
+          base = f"https://{host}/{os.environ['META_GRAPH_VERSION']}"
+          def get(c, campos, **k):
+              r = requests.get(f"{base}/{c}", params={"fields": campos, "access_token": token, **k}, timeout=30)
+              r.raise_for_status(); return r.json()
+          def post(c, dados):
+              r = requests.post(f"{base}/{c}", data={**dados, "access_token": token}, timeout=60)
+              r.raise_for_status(); return r.json()
+          norm = lambda s: " ".join((s or "").split())
+          try:
+              if get(user, "id,username").get("username", "").casefold() != "otemposp":
+                  raise SystemExit("Destino diferente de @otemposp")
+              legenda = Path(os.environ["PASTA"], "LEGENDA.txt").read_text(encoding="utf-8").strip()
+              if any(norm(m.get("caption")) == norm(legenda) for m in get(f"{user}/media", "id,caption", limit=25).get("data", [])):
+                  print("JA PUBLICADO"); raise SystemExit(0)
+              raiz = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{os.environ['TAG']}"
+              cid = loc.criar(lambda c: post(f"{user}/media", c), {
+                  "media_type": "REELS", "video_url": raiz + "/REEL.mp4", "cover_url": raiz + "/CAPA.jpg",
+                  "caption": legenda, "share_to_feed": "true", "is_ai_generated": "true"})["id"]
+              print("container", cid)
+              for _ in range(60):
+                  s = get(cid, "status_code").get("status_code")
+                  if s == "FINISHED": break
+                  if s in {"ERROR", "EXPIRED"}: raise SystemExit(f"Erro na mídia: {s}")
+                  time.sleep(10)
+              else:
+                  raise SystemExit("Tempo esgotado no processamento")
+              mid = post(f"{user}/media_publish", {"creation_id": cid})["id"]
+              print("PUBLICADO media_id", mid)
+              print("CONFIRMADO", json.dumps(get(mid, "id,permalink,timestamp")))
+          except requests.HTTPError as e:
+              raise SystemExit(f"Meta HTTP {e.response.status_code}") from None
+          except requests.RequestException as e:
+              raise SystemExit(f"Falha de rede: {type(e).__name__}") from None
+          PY
