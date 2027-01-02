@@ -5,7 +5,7 @@ meta:
   city: 'São Paulo'
   state: 'SP'
   timezone: 'America/Sao_Paulo'
-  coverage: 'São Paulo capital (8 setores) e litoral paulista (Litoral Norte, Baixada Santista e Litoral Sul), Vale do Paraíba, Mantiqueira e Vale Histórico'
+  coverage: 'São Paulo capital (8 setores) e litoral paulista (Litoral Norte, Baixada Santista e Litoral Sul), ABC Paulista, Vale do Paraíba, Mantiqueira e Vale Histórico'
   note: 'Coordenadas aproximadas de pontos representativos; validar com base cartográfica oficial antes de alegar precisão distrital.'
   official_subprefeituras_reference: 'https://prefeitura.sp.gov.br/subprefeitura'
   official_litoral_reference: 'https://semil.sp.gov.br/sma/gerco/'
@@ -82,7 +82,7 @@ sectors:
     context: ['Ilha Comprida', 'Iguape', 'Cananeia']
 
   vale_oeste:
-    group: 'vale_oeste'
+    group: 'vale'
     label: 'Vale do Paraíba Oeste'
     short: 'Vale Oeste'
     subprefeituras: []
@@ -90,7 +90,7 @@ sectors:
     daily_anchor: true
 
   vale_leste:
-    group: 'vale_leste'
+    group: 'vale'
     label: 'Vale do Paraíba Leste'
     short: 'Vale Leste'
     subprefeituras: []
@@ -110,6 +110,15 @@ sectors:
     short: 'Vale Histórico'
     subprefeituras: []
     context: ["Bananal","Queluz","Areias","Silveiras","Arapeí","Cunha","São José do Barreiro"]
+
+  # No fim da lista de propósito: a posição do setor entra no cálculo do rodízio,
+  # e assim os demais setores mantêm a sequência que já tinham.
+  abc:
+    group: 'abc'
+    label: 'ABC Paulista'
+    short: 'ABC'
+    subprefeituras: []
+    context: ["Santo André","São Bernardo do Campo","São Caetano do Sul","Diadema","Mauá","Ribeirão Pires","Rio Grande da Serra"]
 
 # O primeiro ponto de cada setor (tier 1) é a referência editorial fixa.
 # O boletim usa UM ponto por setor, escolhido por rodízio entre tiers 1 e 2,
@@ -228,3 +237,12 @@ locations:
   - {id: igarata, name: 'Igaratá', sector: vale_oeste, latitude: -23.2000, longitude: -46.1500, tier: 2, spatial_fit: medio}
   - {id: santa_branca, name: 'Santa Branca', sector: vale_oeste, latitude: -23.4000, longitude: -45.8833, tier: 2, spatial_fit: medio}
   - {id: piquete, name: 'Piquete', sector: mantiqueira, latitude: -22.6136, longitude: -45.1761, tier: 2, spatial_fit: medio}
+
+  # ABC Paulista: os sete municípios (coordenadas aproximadas das sedes).
+  - {id: santo_andre, name: 'Santo André', sector: abc, latitude: -23.6639, longitude: -46.5383, tier: 1, spatial_fit: medio}
+  - {id: sao_bernardo_do_campo, name: 'São Bernardo do Campo', sector: abc, latitude: -23.6939, longitude: -46.5650, tier: 2, spatial_fit: medio}
+  - {id: sao_caetano_do_sul, name: 'São Caetano do Sul', sector: abc, latitude: -23.6229, longitude: -46.5548, tier: 2, spatial_fit: medio}
+  - {id: diadema, name: 'Diadema', sector: abc, latitude: -23.6861, longitude: -46.6228, tier: 2, spatial_fit: medio}
+  - {id: maua, name: 'Mauá', sector: abc, latitude: -23.6678, longitude: -46.4614, tier: 2, spatial_fit: medio}
+  - {id: ribeirao_pires, name: 'Ribeirão Pires', sector: abc, latitude: -23.7107, longitude: -46.4133, tier: 2, spatial_fit: medio}
+  - {id: rio_grande_da_serra, name: 'Rio Grande da Serra', sector: abc, latitude: -23.7437, longitude: -46.3983, tier: 2, spatial_fit: medio}

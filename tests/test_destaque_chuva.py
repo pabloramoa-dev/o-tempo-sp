@@ -9,7 +9,7 @@ from src.otemposp.geo import locations, sectors
 def brief(volumes, quando="amanhã"):
     pontos = locations(1)
     volumes = list(volumes) + [0] * (len(pontos) - len(volumes))
-    assert len(volumes) == len(pontos) == 15
+    assert len(volumes) == len(pontos) == 16
     cards = [dict(point=p["name"], sector=p["sector"], short=sectors()[p["sector"]]["short"],
                   min_c=17.5, max_c=28.8, rain_pct=None, rain_mm=valor)
              for p,valor in zip(pontos,volumes)]
@@ -30,7 +30,7 @@ def test_only_highest_rain_closes_video(pauta):
     assert beats[-1]["fala"] == "Digite o nome da sua cidade aqui embaixo que eu te envio a previsão atualizada."
     assert "Tatuapé" in beats[-1]["dados"]["sub"]
     assert data == prev
-    assert len(cities) == 15
+    assert len(cities) == 16
 
 @pytest.mark.parametrize("pauta", [pauta_producao,pauta_live])
 @pytest.mark.parametrize("quando",["hoje","amanhã"])
@@ -41,8 +41,8 @@ def test_dry_forecast_closes_with_zero_mm_in_voice_and_screen(pauta, quando):
     assert beats[-1]["fala"].startswith("Digite o nome da sua cidade aqui embaixo que eu te envio a previsão atualizada.")
     assert beats[-1]["dados"]["chamada"] == "DIGITE SUA CIDADE"
     assert beats[-2]["tipo"] == "gancho"
-    assert beats[-2]["fala"] == f"Nos quinze locais acompanhados, não há chuva prevista {quando}."
-    assert beats[-2]["dados"] == {"numero":"0 mm","sub":"SEM CHUVA PREVISTA","local":"15 LOCAIS MONITORADOS"}
+    assert beats[-2]["fala"] == f"Nos dezesseis locais acompanhados, não há chuva prevista {quando}."
+    assert beats[-2]["dados"] == {"numero":"0 mm","sub":"SEM CHUVA PREVISTA","local":"16 LOCAIS MONITORADOS"}
     assert not any("milímetros" in b["fala"] for b in beats)
 
 @pytest.mark.parametrize("pauta", [pauta_producao,pauta_live])

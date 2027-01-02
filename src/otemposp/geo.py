@@ -1,4 +1,4 @@
-"""Geografia editorial: oito setores da capital e três do litoral paulista.
+"""Geografia editorial: capital, ABC Paulista, litoral, Vale do Paraíba e serras.
 
 O rodízio é reprodutível e depende somente da data local da PUBLICAÇÃO
 e do turno. Reexecuções do mesmo Reel usam os mesmos locais.
@@ -10,7 +10,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-GRUPOS = ('norte', 'centro', 'oeste', 'leste', 'sul', 'litoral', 'vale_oeste', 'vale_leste', 'mantiqueira', 'vale_historico')
+GRUPOS = ('norte', 'centro', 'oeste', 'leste', 'sul', 'abc', 'litoral', 'vale', 'mantiqueira', 'vale_historico')
 
 @lru_cache(maxsize=1)
 def config() -> dict:
@@ -31,7 +31,7 @@ def daily_locations(published_on: date, when: str = 'hoje') -> list[dict]:
 
     - 06h (hoje) e 18h (amanhã) usam opções diferentes no mesmo dia.
     - A edição do dia seguinte não repete a localidade do dia anterior.
-    - As 11 regiões são obrigatórias e não dependem de sorteio ou estado remoto.
+    - Todos os setores são obrigatórias e não dependem de sorteio ou estado remoto.
     - O dia é a data LOCAL de publicação, não a data da previsão da Bia.
     """
     if not isinstance(published_on, date):
@@ -96,7 +96,7 @@ def validate() -> None:
     setores = c['sectors']
     capital = [s for s in setores.values() if s['group'] in ('norte', 'centro', 'oeste', 'leste', 'sul')]
     litoral = [s for s in setores.values() if s['group'] == 'litoral']
-    assert len(capital) == 8 and len(litoral) == 3 and len(setores) == 15, 'esperados 8 setores da capital e 3 do litoral'
+    assert len(capital) == 8 and len(litoral) == 3 and len(setores) == 16, 'esperados 8 setores da capital, 3 do litoral, 4 do interior e o ABC'
     assert {s['group'] for s in setores.values()} == set(GRUPOS), 'região ausente'
     subpref = [name.casefold() for s in capital for name in s['subprefeituras']]
     assert len(subpref) == 32 and len(set(subpref)) == 32, '32 subprefeituras únicas obrigatórias'
@@ -113,10 +113,10 @@ def validate() -> None:
         lat, lon = float(p['latitude']), float(p['longitude'])
         if setores[p['sector']]['group'] == 'litoral':
             assert -25.5 < lat < -23.0 and -48.4 < lon < -44.0, f'coordenada costeira suspeita: {p}'
-        elif setores[p['sector']]['group'] in ('vale_oeste', 'vale_leste', 'mantiqueira', 'vale_historico'):
+        elif setores[p['sector']]['group'] in ('vale', 'mantiqueira', 'vale_historico'):
             assert -23.6 < lat < -22.3 and -46.2 < lon < -44.0, f'coordenada interior suspeita: {p}'
         else:
-            assert -24.0 < lat < -23.3 and -47.0 < lon < -46.2, f'coordenada da capital suspeita: {p}'
+            assert -24.0 < lat < -23.3 and -47.0 < lon < -46.2, f'coordenada da capital ou do ABC suspeita: {p}'
 
 
 if __name__ == '__main__':

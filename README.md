@@ -118,7 +118,7 @@ Relatórios, recibos e MP4 de cada execução ficam no artifact da execução po
 Os boletins de 06h e 18h usam o quadro horizontal no estilo do Previsão RJ,
 sem mapa. O workflow fixa `SP_VISUAL: classico`, desconsiderando a antiga
 variável de mapas, e a execução local também adota esse padrão.
-A seleção diária continua incluindo os 15 pontos da capital, litoral,
+A seleção diária continua incluindo os 16 setores da capital, ABC Paulista, litoral,
 Vale do Paraíba, Mantiqueira e Vale Histórico/Bocaina, em 10 regiões.
 A aceleração é aplicada apenas às batidas de cidades, tanto em dupla quanto
 no modo solo; gancho, alertas e CTA mantêm seu ritmo.
@@ -133,6 +133,10 @@ A narração cita somente uma localidade por região: maior chuva a partir de
 10 mm; caso contrário, maior máxima. As cinco linhas conservam seus próprios
 valores e o destaque visual acompanha o nome falado. A abertura e o resumo de
 chuva não enumeram outras cidades. A legenda traz os dez destaques, sem hashtags.
+
+Em 02/01/2027 entrou o quadro **ABC Paulista** (os sete municípios, cinco por edição
+em rodízio) e os quadros Vale Oeste e Vale Leste viraram um só, **Vale do Paraíba**.
+Os dois setores do Vale continuam no rodízio, cada um com pelo menos uma cidade por edição.
 
 O catálogo inclui Igaratá e Santa Branca no Vale Oeste e Piquete na Mantiqueira.
 Referências para pontos aproximados: [SGB — Igaratá](https://rigeo.sgb.gov.br/jspui/bitstream/doc/22121/1/SP_Igarata_Relatorio_IDF_2017.pdf),

@@ -121,6 +121,7 @@ ILUSTRATIVO = {
     'litoral_baixada': (20, 27, 5.5), 'litoral_sul': (19, 26, 7.8),
     'vale_oeste': (17, 28, 2.0), 'vale_leste': (16, 27, 3.0),
     'mantiqueira': (10, 20, 4.0), 'vale_historico': (16, 27, 2.0),
+    'abc': (16, 26, 2.2),
 }
 
 
