@@ -18,7 +18,7 @@ def test_parse_hoje_amanha():
     assert a['forecast_date']=='2026-11-08'
     assert b['forecast_date']=='2026-11-09'
     assert b['points'][0]['rain_peak_hour']=='16:00'
-    assert len(b['points'])== 15
+    assert len(b['points'])== 16
 
 def test_nao_aceitar_ponto_faltando():
     with pytest.raises(ValueError, match='parcial'):

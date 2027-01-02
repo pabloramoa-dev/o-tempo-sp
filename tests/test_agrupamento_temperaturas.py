@@ -10,7 +10,7 @@ from src.otemposp.temperatura import (
 def brief_com_faixas(pares):
     pontos=locations(1)
     pares = list(pares) + [(17,28)] * (len(pontos) - len(pares))
-    assert len(pares)==len(pontos)==15
+    assert len(pares)==len(pontos)==16
     cards=[dict(point=p["name"],sector=p["sector"],short=sectors()[p["sector"]]["short"],
                 min_c=float(a),max_c=float(b),rain_pct=None,rain_mm=0)
            for p,(a,b) in zip(pontos,pares)]
@@ -25,7 +25,7 @@ def linhas(beats):
 
 REGION_LABELS = [
     "Zona Norte", "Centro", "Zona Oeste", "Zona Leste", "Zona Sul",
-    "Litoral Paulista", "Vale do Paraíba Oeste", "Vale do Paraíba Leste",
+    "ABC Paulista", "Litoral Paulista", "Vale do Paraíba",
     "Serra da Mantiqueira", "Vale Histórico e Bocaina",
 ]
 
@@ -44,7 +44,7 @@ def test_cities_narrated_with_their_region_on_screen(pauta, quando):
     data = regioes_com_maximas(*([28] * 10))
     data["when"] = quando
     # Exemplo solicitado: Areias na região Vale Histórico e Bocaina.
-    data["cards"][-1]["point"] = "Areias"
+    next(c for c in data["cards"] if c["sector"] == "vale_historico")["point"] = "Areias"
     old = deepcopy(data["cards"])
     beats, cities = pauta(data)
     chunks = resumos(beats)

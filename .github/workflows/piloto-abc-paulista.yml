@@ -1,0 +1,40 @@
+name: Piloto real ABC Paulista (sem publicar)
+# Só gera o vídeo para avaliação. Não usa credenciais do Instagram.
+on:
+  push:
+    branches: [piloto/abc-paulista]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  piloto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 105
+    env:
+      SP_FORMATO: dupla
+      SP_VISUAL: classico
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-hyperframes
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg espeak-ng
+      - run: pip install -r requirements-voice.txt pytest
+      - run: python -m pytest -q
+      - name: Avisos do INMET válidos para amanhã
+        continue-on-error: true
+        timeout-minutes: 8
+        run: python fontes_reserva.py -- alerta_amanha output/alerta_amanha.json
+      - name: Gerar a edição das 18h com previsão real, sem publicar
+        run: python -m scripts.live amanhã
+      - uses: actions/upload-artifact@v4
+        with:
+          name: piloto-abc-paulista
+          path: |
+            output/*.mp4
+            output/*.json
+            output/*.txt
+          retention-days: 3

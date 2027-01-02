@@ -27,7 +27,7 @@ def test_rodizio_em_31_dias_cobre_todos_os_setores_sem_repetir_dia_anterior():
         evening = daily_locations(day, "amanhã")
         assert morning == daily_locations(day, "hoje")
         assert evening == daily_locations(day, "amanhã")
-        assert len(morning) == len(evening) == len(sectors()) == 15
+        assert len(morning) == len(evening) == len(sectors()) == 16
         m, e = _ids(morning), _ids(evening)
         assert set(m) == set(e) == set(sectors())
         assert all(m[k] != e[k] for k in sectors()), "Bira e Bia com a mesma localidade"
@@ -65,7 +65,7 @@ def test_todos_os_seis_grupos_incluidos_em_ambos_os_turnos():
     for when in ("hoje", "amanhã"):
         chosen = daily_locations(date(2026, 11, 9), when)
         grupos = {sectors()[p["sector"]]["group"] for p in chosen}
-        assert grupos == {"norte", "centro", "oeste", "leste", "sul", "litoral", "vale_oeste", "vale_leste", "mantiqueira", "vale_historico"}
+        assert grupos == {"norte", "centro", "oeste", "leste", "sul", "abc", "litoral", "vale", "mantiqueira", "vale_historico"}
         assert sum(sectors()[p["sector"]]["group"] == "litoral" for p in chosen) == 3
 
 
@@ -163,7 +163,7 @@ def test_nomes_sorteados_permanecem_no_quadro_com_fala_agrupada():
         beats, exibidas = pauta(brief)
         quadros = [b["dados"]["cidades"] for b in beats if b["tipo"] == "resumo"]
         nomes = {p["name"] for p in pontos}
-        assert len(exibidas) == len(pontos) == 15
+        assert len(exibidas) == len(pontos) == 16
         assert {c["nome"] for c in exibidas} == nomes
         assert {c["nome"] for quadro in quadros for c in quadro} == nomes
         assert sum(map(len, quadros)) == len(pontos)

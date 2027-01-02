@@ -10,15 +10,14 @@ from src.otemposp.temperatura import graus_inteiros, juntar_nomes
 REGIOES = [
     ("norte", "Zona Norte"), ("centro", "Centro"),
     ("oeste", "Zona Oeste"), ("leste", "Zona Leste"),
-    ("sul", "Zona Sul"), ("litoral", "Litoral Paulista"),
-    ("vale_oeste", "Vale do Paraíba Oeste"),
-    ("vale_leste", "Vale do Paraíba Leste"),
+    ("sul", "Zona Sul"), ("abc", "ABC Paulista"),
+    ("litoral", "Litoral Paulista"), ("vale", "Vale do Paraíba"),
     ("mantiqueira", "Serra da Mantiqueira"),
     ("vale_historico", "Vale Histórico e Bocaina"),
 ]
 
 def numero_extenso(n):
-    return {8: "oito", 11: "onze", 15: "quinze"}.get(n, str(n))
+    return {8: "oito", 11: "onze", 15: "quinze", 16: "dezesseis"}.get(n, str(n))
 
 
 def gancho_info(locs, data, quando, *, ancora=None, canal=""):
